@@ -1,0 +1,2542 @@
+<!doctype html>
+<html lang="sk" data-theme="atlassian-classic" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Common</title>
+<style>/* ============ airban — štýly ============
+
+   Farby drží 5 premenných, ktoré dodáva zvolená téma (js/themes.js):
+     --app-bg, --column-bg, --card-bg, --text, --accent
+   Všetko ostatné (tlmený text, okraje, hover, oddeľovače) sa z nich
+   odvodzuje cez color-mix, takže pridanie témy nevyžaduje nový štýl.
+   Prepína sa atribútmi data-theme + data-mode na <html>.
+   ================================================================= */
+
+* { box-sizing: border-box; }
+
+/* Vlastné display: flex/grid by inak prebilo atribút hidden. */
+[hidden] { display: none !important; }
+
+/* Predvolené hodnoty pred spustením JS – Classic SaaS podľa systému.
+   Bránia bliknutiu bielej na tmavom nastavení OS. */
+:root {
+  --app-bg: #F4F5F7; --column-bg: #EBECF0; --card-bg: #FFFFFF;
+  --text: #172B4D; --accent: #0052CC; --accent-ink: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --app-bg: #1D2125; --column-bg: #101214; --card-bg: #22272B;
+    --text: #C7D1DB; --accent: #579DFF; --accent-ink: #111827;
+  }
+}
+
+:root {
+  --col-w: 312px;
+  /* medzera medzi kartami – vodorovne v riadku aj v dráhach Fluentu;
+     počíta s ňou aj šírka širokej poznámky, slot a celá mriežka presunov */
+  --col-gap: 15px;
+  --radius: 14px;        /* karta (blok) a panely */
+  --radius-card: 10px;   /* položka */
+  --radius-ctl: 7px;     /* tlačidlá a polia */
+  --danger: #DE350B;
+
+  /* odvodené od témy */
+  /* 72 % kvôli čitateľnosti: pri 58 % mal tlmený text vo svetlom
+     režime len ~3,3 : 1, kým malé písmo potrebuje 4,5 : 1 */
+  --muted: color-mix(in srgb, var(--text) 75%, var(--column-bg));
+  --border: color-mix(in srgb, var(--text) 14%, var(--column-bg));
+  /* prerušovaný rámik skupiny kariet – leží na ploche, nie na karte */
+  --group-line: color-mix(in srgb, var(--app-ink, var(--text)) 32%, transparent);
+  --card-border: color-mix(in srgb, var(--text) 11%, var(--card-bg));
+  --hover: color-mix(in srgb, var(--text) 12%, transparent);
+  --hover-soft: color-mix(in srgb, var(--text) 7%, transparent);
+  --divider: color-mix(in srgb, var(--text) 18%, transparent);
+  --done-card-bg: color-mix(in srgb, var(--card-bg) 55%, var(--column-bg));
+  /* písmo na ploche; témy ho prebijú, toto platí kým sa nenačítajú */
+  --app-text: var(--text);
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+
+  /* Náznaky pustenia. `--mark` je akcent témy zrovnaný tak, aby na ploche
+     vystúpil v každej téme rovnako silno, `--mark-card` to isté voči telu
+     karty (dodáva ich js/themes.js). Všetky náznaky sa odvodzujú odtiaľto,
+     takže držia jeden tón a menia sa na jednom mieste. */
+  --mark-line: var(--mark, var(--accent));
+  --mark-fill: color-mix(in srgb, var(--mark-line) 14%, transparent);
+  --mark-edge: color-mix(in srgb, var(--mark-line) 55%, transparent);
+  --mark-glow: color-mix(in srgb, var(--mark-line) 45%, transparent);
+  --mark-card-line: var(--mark-card, var(--accent));
+  --mark-card-fill: color-mix(in srgb, var(--mark-card-line) 24%, transparent);
+  --mark-card-edge: color-mix(in srgb, var(--mark-card-line) 55%, transparent);
+  /* farba pulzu; čo leží na karte, si ju prebije na kartový odtieň */
+  --puls: var(--mark-line);
+  /* akcent ako písmo: v niektorých témach je príliš svetlý, preto sa
+     primieša k farbe textu – odtieň zostáva, kontrast stúpne */
+  --accent-text: color-mix(in srgb, var(--accent) 60%, var(--text));
+
+  /* Čo leží priamo na ploche nástenky, nemôže počítať s --text: pri téme
+     s tmavou plochou a svetlými kartami je hlavný text tmavý. */
+  --on-app: var(--app-ink, var(--text));
+  --on-app-soft: color-mix(in srgb, var(--on-app) 65%, transparent);
+  --on-app-line: color-mix(in srgb, var(--on-app) 30%, transparent);
+
+  /* Kartový atrament do zásoby: lišta a panely si --text prepisujú na
+     plochový, tak si ho podklady kariet berú späť cez tieto premenné. */
+  --ink: var(--text);
+  --ink-muted: var(--muted);
+  --ink-border: var(--border);
+  --ink-accent: var(--accent-text);
+
+  --shadow-1: rgba(16, 24, 40, 0.08);
+  --shadow-2: rgba(16, 24, 40, 0.14);
+}
+[data-mode="dark"] {
+  --shadow-1: rgba(0, 0, 0, 0.35);
+  --shadow-2: rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Odtiene kariet (podľa režimu, nie témy) ---------- */
+
+:root {
+  --tint-none: var(--card-bg);
+  --tint-red: #FEE2E2;    --tint-orange: #FFEDD5; --tint-amber: #FEF3C7;
+  --tint-yellow: #FEF9C3; --tint-lime: #ECFCCB;   --tint-green: #DCFCE7;
+  --tint-teal: #CCFBF1;   --tint-cyan: #CFFAFE;   --tint-blue: #DBEAFE;
+  --tint-indigo: #E0E7FF; --tint-violet: #EDE9FE; --tint-purple: #F3E8FF;
+  --tint-pink: #FCE7F3;   --tint-rose: #FFE4E6;   --tint-slate: #E2E8F0;
+  --tint-ink: #1F2937;
+}
+[data-mode="dark"] {
+  --tint-none: var(--card-bg);
+  --tint-red: #4C1D1D;    --tint-orange: #4A2711; --tint-amber: #453107;
+  --tint-yellow: #423806; --tint-lime: #2C3B0D;   --tint-green: #14432A;
+  --tint-teal: #124540;   --tint-cyan: #0E3F4A;   --tint-blue: #1A3559;
+  --tint-indigo: #262A5E; --tint-violet: #33235C; --tint-purple: #3D1F52;
+  --tint-pink: #4A1D3A;   --tint-rose: #4B1526;   --tint-slate: #313D4F;
+  --tint-ink: #E7EAEE;
+}
+
+/* ---------- Termíny a priority ---------- */
+
+:root {
+  --due-overdue: #B42318;  --due-overdue-bg: #FEE4E2;
+  --due-today:   #B54708;  --due-today-bg:   #FEF0C7;
+  --due-soon:    #175CD3;  --due-soon-bg:    #D1E9FF;
+  --due-later:   #475467;  --due-later-bg:   #EAECF0;
+
+  --prio-urgent: #D92D20;
+  --prio-high:   #F79009;
+  --prio-normal: #2E90FA;
+  --prio-low:    #98A2B3;
+}
+[data-mode="dark"] {
+  --due-overdue: #FDA29B;  --due-overdue-bg: #4A1512;
+  --due-today:   #FEC84B;  --due-today-bg:   #452B07;
+  --due-soon:    #84CAFF;  --due-soon-bg:    #10305C;
+  --due-later:   #CDD5DF;  --due-later-bg:   #2A3140;
+
+  --prio-urgent: #F97066;
+  --prio-high:   #FDB022;
+  --prio-normal: #53B1FD;
+  --prio-low:    #98A2B3;
+}
+
+html, body { margin: 0; padding: 0; height: 100%; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--app-bg);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  color: var(--text);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+/* Vlastný obrázok alebo krajinka: jemný závoj vo farbe témy, aby text
+   lišty zostal čitateľný bez ohľadu na to, aký obrázok si dáš. */
+body.has-image::before {
+  content: ""; position: fixed; inset: 0; z-index: 0;
+  background: var(--app-bg); opacity: 0.55; pointer-events: none;
+}
+
+#app {
+  position: relative; z-index: 1;
+  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+}
+.shell { flex: 1; min-height: 0; display: flex; align-items: stretch; position: relative; }
+
+.icon { display: inline-flex; align-items: center; justify-content: center; }
+.icon svg { width: 16px; height: 16px; display: block; }
+
+/* ---------- Spoločná plocha ----------
+
+   Lišta ani panely nie sú samostatné dosky: ležia na tej istej ploche ako
+   nástenka, bez vlastného pozadia a bez deliacich čiar. Vznášať sa majú
+   len karty. Plocha ale môže byť tmavá aj vtedy, keď je písmo kariet tmavé
+   (Navy Board), takže si tu odvodené premenné prepíšu na plochový atrament;
+   čo si pod seba položí kartovú plochu, berie si ten kartový späť. */
+
+.topbar, .side-panel {
+  background: transparent;
+  color: var(--on-app);
+  --text: var(--on-app);
+  --muted: color-mix(in srgb, var(--on-app) 75%, var(--app-bg));
+  --border: color-mix(in srgb, var(--on-app) 14%, var(--app-bg));
+  --hover: color-mix(in srgb, var(--on-app) 12%, transparent);
+  --hover-soft: color-mix(in srgb, var(--on-app) 7%, transparent);
+  --divider: color-mix(in srgb, var(--on-app) 18%, transparent);
+  --accent-text: color-mix(in srgb, var(--accent) 60%, var(--on-app));
+}
+.topbar .board-title-edit, .topbar .icon-tab.on,
+.side-panel .btn, .side-panel .text-input, .side-panel .inline-edit,
+.side-panel .detail-text, .side-panel .marker-toggle, .side-panel .prio-opt,
+.side-panel .filter-btn, .side-panel .entry-row, .side-panel .theme-card,
+.side-panel .icon-tab.on, .side-panel .seg.on, .side-panel .icon-btn.big:hover {
+  --text: var(--ink);
+  --muted: var(--ink-muted);
+  --border: var(--ink-border);
+  --accent-text: var(--ink-accent);
+}
+
+/* ---------- Horná lišta ---------- */
+
+/* Jeden riadok: prepínače panelov, režim, názov nástenky. */
+/* Tri stĺpce rovnakej váhy po stranách: stred tak sedí v osi okna
+   bez ohľadu na to, koľko ovládania je naľavo. */
+.topbar {
+  flex: 0 0 auto; display: grid; align-items: center; gap: 10px;
+  grid-template-columns: 1fr auto 1fr;
+  padding: 6px 12px 4px;
+}
+.topbar-side { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.topbar-side.right { justify-content: flex-end; }
+.topbar-left {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  flex: 0 0 var(--topbar-left, auto);
+  width: var(--topbar-left, auto);
+}
+.topbar .icon-btn { width: 34px; height: 34px; }
+.topbar .icon-btn .icon svg { width: 19px; height: 19px; }
+.topbar .icon-btn.on { color: var(--accent-text); }
+#board-switcher { margin-left: 4px; }
+/* Štvorica „nové…". Tlačidlá sa dajú aj ťahať – kam ich pustíš, tam vec
+   vznikne, preto majú kurzor na chytenie. */
+.topbar-new { display: flex; align-items: center; gap: 2px; }
+.topbar-new .icon-btn[draggable="true"] { cursor: grab; }
+.topbar-new .icon-btn.dragging { opacity: 0.45; }
+
+.board-switcher { display: flex; align-items: center; min-width: 0; }
+.board-name {
+  font-size: 17px; font-weight: 600; letter-spacing: -0.2px;
+  background: none; border: none; color: var(--text); cursor: text;
+  padding: 4px 8px; border-radius: 6px;
+  max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.board-name:hover { background: var(--hover-soft); }
+.board-title-edit {
+  font: inherit; font-size: 20px; font-weight: 600;
+  color: var(--text); background: var(--card-bg);
+  border: 1px solid var(--accent); border-radius: 6px; outline: none;
+  padding: 4px 8px; min-width: 260px;
+}
+
+
+/* ---------- Tlačidlá ---------- */
+
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 6px; border: none;
+  background: transparent; color: var(--muted); cursor: pointer; padding: 0;
+}
+.icon-btn:hover { background: var(--hover); color: var(--text); }
+.icon-btn.tiny { width: 24px; height: 24px; }
+.icon-btn.tiny .icon svg { width: 13px; height: 13px; }
+.icon-btn.big {
+  width: 34px; height: 34px; border-radius: 6px;
+  color: var(--muted); background: transparent; border: 1px solid var(--border);
+}
+.icon-btn.big:hover { background: var(--card-bg); color: var(--text); }
+.icon-btn.active { color: var(--accent-text); background: var(--accent-soft); }
+
+.btn {
+  border: 1px solid var(--border); border-radius: 6px; padding: 7px 14px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  background: var(--card-bg); color: var(--text);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { background: var(--hover-soft); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { background: var(--danger); color: #fff; border-color: transparent; font-weight: 600; }
+.btn.danger:hover { filter: brightness(1.08); }
+.btn.big { padding: 11px 20px; font-size: 14.5px; }
+.btn .icon svg { width: 14px; height: 14px; }
+
+/* ---------- Nástenka ---------- */
+
+#board::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--on-app) 18%, transparent);
+}
+#board::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--on-app) 32%, transparent);
+}
+
+#board {
+  flex: 1; overflow: auto;
+  display: flex; flex-direction: column; align-items: flex-start;
+  /* zvislá medzera medzi riadkami – drží krok s vodorovnou */
+  gap: var(--col-gap); padding: 0 20px 48px;
+  /* Posuvník nástenky má vlastný pruh, nie aby sa opieral o bočný panel. */
+  margin: 4px 8px 10px 0;
+}
+#board.is-empty { align-items: center; justify-content: center; }
+/* Náznak vloženia. Cez celý riadok znamená nový riadok, široký ako karta
+   premiestnenie do jej bunky. Kreslí sa ako pseudoprvok, takže nič neodsunie.
+   Konce sú zúžené, aby to vyzeralo ako vložený prvok, nie ako orámovanie. */
+.row { flex: 0 0 auto; position: relative; }
+.row.insert-above::before, .row.insert-below::after,
+.column.insert-above::before, .column.insert-below::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 6px; z-index: 4;
+  border-radius: 999px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--mark-line) 40%, transparent) 0,
+    var(--mark-line) 6%, var(--mark-line) 94%,
+    color-mix(in srgb, var(--mark-line) 40%, transparent) 100%);
+  box-shadow: 0 0 14px 2px var(--mark-glow);
+  animation: vlozenie 0.16s ease-out;
+}
+@keyframes vlozenie {
+  from { opacity: 0; transform: scaleX(0.92); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+/* Cieľová karta sa podsvieti, aby bolo jasné, ktorá klesne nižšie. */
+.column.insert-above, .column.insert-below {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mark-line) 45%, transparent),
+              0 4px 18px color-mix(in srgb, var(--mark-line) 22%, transparent);
+}
+/* Linka býva nad prvkom, ale pri hornom okraji plochy by ju plocha orezala –
+   vtedy ju `--ins-top` posunie dovnútra. */
+.row.insert-above::before, .column.insert-above::before { top: var(--ins-top, -9px); }
+.row.insert-below::after, .column.insert-below::after { bottom: -9px; }
+/* Hrubšia značka v dráhe, kam karta v novom riadku padne. */
+.row-mark {
+  position: absolute; height: 10px; border-radius: 999px; z-index: 5;
+  background: var(--mark-line); pointer-events: none;
+  box-shadow: 0 0 16px 3px color-mix(in srgb, var(--mark-line) 50%, transparent),
+              0 0 0 3px color-mix(in srgb, var(--mark-line) 18%, transparent);
+  animation: vlozenie 0.16s ease-out;
+}
+.row-mark.above { top: calc(var(--ins-top, -9px) - 2px); }
+.row-mark.below { bottom: -11px; }
+/* Nový stĺpec: zvislé zrkadlo linky nového riadku. Tenká ide cez celú
+   nástenku, hrubšia ukazuje riadok, do ktorého karta padne. */
+.col-line, .col-mark {
+  position: absolute; z-index: 5; pointer-events: none;
+  border-radius: 999px; animation: vlozenie 0.16s ease-out;
+}
+.col-line {
+  top: 0; bottom: 0; width: 6px; margin-left: -3px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--mark-line) 40%, transparent) 0,
+    var(--mark-line) 6%, var(--mark-line) 94%,
+    color-mix(in srgb, var(--mark-line) 40%, transparent) 100%);
+  box-shadow: 0 0 14px 2px var(--mark-glow);
+}
+.col-mark {
+  width: 10px; margin-left: -5px; background: var(--mark-line);
+  box-shadow: 0 0 16px 3px var(--mark-glow),
+              0 0 0 3px color-mix(in srgb, var(--mark-line) 18%, transparent);
+}
+/* Prázdne bunky mriežky, kým sa ťahá karta. Tiché sú len obrys, zacielená
+   svieti rovnako ako prázdne miesto medzi kartami. Kresba, nie cieľ. */
+.cell-ghost {
+  position: absolute; top: 0; bottom: 0; z-index: 2; pointer-events: none;
+  border: 1px dashed var(--on-app-line); border-radius: var(--radius);
+  opacity: 0.55;
+}
+.cell-ghost.on {
+  opacity: 1; z-index: 4;
+  border: 2px dashed var(--mark-edge); background: var(--mark-fill);
+  animation: ph-puls 1.1s ease-in-out infinite;
+}
+/* Riadok pod nástenkou, ktorý ešte neexistuje – karta v ňom si ho založí. */
+.ghost-row { flex: 0 0 auto; position: relative; }
+.row-cols { display: flex; align-items: flex-start; gap: var(--col-gap); width: max-content; }
+
+/* Zobrazenie Fluent: dráha je jedno miesto v riadku a karty v nej sadajú
+   tesne pod seba, takže druhý a ďalšie riadky začínajú v rôznych výškach.
+   Polohy počíta layoutStacks() – prvky sú absolútne, rozmer obalu dáva JS.
+   Selektor musí byť silnejší než `.column`, ktoré je nižšie v súbore
+   a nastavuje `position: relative`; inak sa karty poskladajú do schodov. */
+.stacks { position: relative; flex: 0 0 auto; }
+#board > .stacks > * { position: absolute; }
+/* Slot má rozmer karty, ktorá doň padne – široká poznámka aj s medzerami. */
+.stacks > .col-placeholder {
+  width: calc(var(--col-w) * var(--ph-span, 1) + var(--col-gap) * (var(--ph-span, 1) - 1));
+  min-height: 120px;
+}
+.welcome { text-align: center; padding: 40px 24px; max-width: 560px; color: var(--on-app); }
+.welcome h1 { margin: 0 0 10px; font-size: 28px; font-weight: 600; letter-spacing: -0.3px; }
+.welcome p { margin: 0 0 22px; font-size: 14.5px; line-height: 1.6; color: var(--on-app-soft); }
+
+/* ---------- Stĺpec ---------- */
+
+.column {
+  position: relative;
+  width: var(--col-w); flex: 0 0 var(--col-w);
+  background: var(--column-bg);
+  border-radius: var(--radius);
+  display: flex; flex-direction: column;
+  padding: 10px 10px 12px;
+  /* karta sa mierne vznáša nad plochou; položky v nej už nie */
+  box-shadow: 0 2px 10px var(--shadow-1);
+}
+.column.dragging { display: none; }
+
+/* Prázdne miesto v riadku: drží karty za sebou v ich dráhe (vznikne, keď sa
+   v Stĺpcoch karta presunie inam). V kanbane je to tichý slot – klik pridá
+   kartu, × medzeru zruší, pri ťahaní karty je to cieľ pustenia. */
+.col-slot {
+  background: none; box-shadow: none; padding: 0; align-self: stretch;
+  min-height: 84px; border: 1px dashed var(--on-app-line); border-radius: var(--radius);
+  display: flex; align-items: center; justify-content: center; position: relative;
+  opacity: 0.45; transition: opacity 0.12s, border-color 0.12s;
+}
+.col-slot:hover, body.dragging-col .col-slot { opacity: 1; border-color: var(--mark-edge); }
+/* Zaplňované prázdne miesto ostáva, kde je, a svieti ako slot – keby sa
+   schovalo, pod ukazovateľom by sa striedalo s tým, čo sa nasunulo na jeho
+   miesto, a cieľ pustenia by kmital. */
+/* Zacielené prázdne miesto musí prebiť tiché zvýraznenie všetkých slotov
+   počas ťahania, preto je selektor rovnako silný ako ono. */
+.col-slot.filling, body.dragging-col .col-slot.filling {
+  opacity: 1; border-style: solid; border-color: var(--mark-line);
+  background: var(--mark-fill); animation: ph-puls 1.1s ease-in-out infinite;
+}
+.col-slot.filling .slot-add, .col-slot.filling .slot-del { visibility: hidden; }
+.slot-add {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border: none; border-radius: 8px;
+  background: none; color: var(--on-app-soft); cursor: pointer;
+}
+.slot-add:hover { background: color-mix(in srgb, var(--on-app) 12%, transparent); color: var(--accent-text); }
+.slot-add .icon svg { width: 16px; height: 16px; }
+.slot-del { position: absolute; top: 6px; right: 6px; color: var(--on-app-soft); opacity: 0; }
+.col-slot:hover .slot-del { opacity: 0.7; }
+.slot-del:hover { opacity: 1; }
+
+.col-header {
+  position: relative;
+  display: flex; align-items: center; gap: 4px;
+  padding: 0 0 5px; cursor: grab; user-select: none;
+}
+.col-header:active { cursor: grabbing; }
+
+/* Skladačka stojí tam, kde bývala farebná bodka, a farbu karty nesie sama. */
+.col-fold {
+  width: 22px; height: 22px; flex: 0 0 auto;
+  color: var(--col-color, var(--accent));
+}
+.col-fold .icon svg {
+  width: 16px; height: 16px;
+  transition: transform 0.15s;
+}
+.col-fold.open .icon svg { transform: rotate(90deg); }
+.col-fold:hover { background: var(--hover); color: var(--col-color, var(--accent)); }
+/* Nadpis sa číta ako názov, nie ako štítok – preto bez verzálok. */
+.col-title {
+  font-size: 14px; font-weight: 600; margin: 0; color: var(--text); cursor: text;
+  letter-spacing: -0.1px; line-height: 1.3;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 168px;
+  padding: 1px 4px; border-radius: 6px;
+}
+.col-title:hover { background: var(--hover-soft); }
+.col-title-edit {
+  font: inherit; font-weight: 600; font-size: 14px; width: 176px;
+  letter-spacing: -0.1px;
+  border: 1px solid var(--accent); border-radius: 4px; outline: none;
+  padding: 2px 4px; background: var(--card-bg); color: var(--text);
+}
+/* Počet je drobný tag v pravom hornom rohu; ovládanie sa objaví až nad ním,
+   aby bol v pokoji v rohu naozaj len ten tag. */
+.col-count {
+  font-size: 10.5px; font-weight: 700;
+  color: color-mix(in srgb, var(--text) 88%, var(--column-bg));
+  background: var(--hover-soft); border-radius: 999px;
+  padding: 1px 6px; min-width: 18px; text-align: center;
+}
+.col-actions {
+  position: absolute; top: 0; right: 0; bottom: 5px;
+  display: flex; align-items: center; padding-left: 12px;
+  background: var(--column-bg);
+  opacity: 0; pointer-events: none; transition: opacity 0.12s;
+}
+.column:hover .col-actions,
+body.alt-hints .col-actions,
+.col-actions:focus-within { opacity: 1; pointer-events: auto; }
+.column.collapsed .col-actions { bottom: 4px; }
+.flex-spacer { flex: 1; }
+
+/* ---------- Karty ---------- */
+
+.cards { display: flex; flex-direction: column; gap: 8px; min-height: 4px; }
+body.dragging-card .cards.active-list { min-height: 44px; }
+
+/* Položka leží na ploche karty – odlišuje ju podklad, nie tieň. Vznáša sa
+   len samotná karta, inak by sa vrstvy prekrikovali. */
+.card {
+  position: relative;
+  display: flex; gap: 9px; align-items: flex-start;
+  background: var(--card-bg); border-radius: var(--radius-card); padding: 9px 10px;
+  user-select: none;
+  transition: box-shadow 0.14s;
+}
+.card:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+/* Vybraná položka: prstenec nehýbe layoutom, okraj by ho posunul. */
+.card.selected { box-shadow: 0 0 0 2px var(--accent); }
+.card.dragging { display: none; }
+
+.card-text {
+  flex: 1; font-size: 14px; line-height: 1.5; color: var(--text);
+  white-space: pre-wrap; word-break: break-word; padding-right: 2px;
+}
+.card-check {
+  width: 15px; height: 15px; margin: 2px 0 0;
+  accent-color: var(--accent); cursor: pointer; flex: 0 0 auto;
+}
+
+/* Rezervovaný prúžok vpravo, aby tlačidlo nikdy neprekrylo obsah karty. */
+.card { padding-right: 30px; }
+.card-more {
+  position: absolute; top: 4px; right: 4px;
+  width: 22px; height: 22px; border-radius: 5px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; background: none;
+  color: var(--muted); cursor: pointer;
+  opacity: 0.75; transition: background 0.12s, opacity 0.12s, color 0.12s;
+}
+.card-more:hover, .card-more:focus-visible {
+  background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text);
+}
+.card-more .icon svg { width: 15px; height: 15px; }
+.card.editing .card-more { display: none; }
+
+.card-edit {
+  width: 100%; font: inherit; font-size: 13.5px; line-height: 1.45;
+  border: 1px solid var(--accent); border-radius: 5px; outline: none;
+  padding: 6px 8px; resize: none;
+  background: var(--card-bg); color: var(--text);
+}
+.card.finishing { transition: opacity 0.18s ease-out; opacity: 0.35; }
+
+/* Odtieň karty: ukladá sa kľúč, farbu dodá režim. Odtiene sú spoločné
+   pre všetky témy, preto majú vlastnú farbu textu. */
+.card[data-tint] { background: var(--tint-none); }
+.card[data-tint="red"] { background: var(--tint-red); }
+.card[data-tint="orange"] { background: var(--tint-orange); }
+.card[data-tint="amber"] { background: var(--tint-amber); }
+.card[data-tint="yellow"] { background: var(--tint-yellow); }
+.card[data-tint="lime"] { background: var(--tint-lime); }
+.card[data-tint="green"] { background: var(--tint-green); }
+.card[data-tint="teal"] { background: var(--tint-teal); }
+.card[data-tint="cyan"] { background: var(--tint-cyan); }
+.card[data-tint="blue"] { background: var(--tint-blue); }
+.card[data-tint="indigo"] { background: var(--tint-indigo); }
+.card[data-tint="violet"] { background: var(--tint-violet); }
+.card[data-tint="purple"] { background: var(--tint-purple); }
+.card[data-tint="pink"] { background: var(--tint-pink); }
+.card[data-tint="rose"] { background: var(--tint-rose); }
+.card[data-tint="slate"] { background: var(--tint-slate); }
+.card[data-tint]:not([data-tint="none"]) { border-color: transparent; }
+.card[data-tint]:not([data-tint="none"]) .card-text { color: var(--tint-ink); }
+
+/* ---------- Sekcia Dokončené ---------- */
+
+.card.done { opacity: 0.6; }
+.card.done[data-tint="none"] { background: var(--done-card-bg); }
+.card.done .card-text { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.card.done[data-tint="none"] .card-text { color: var(--muted); }
+
+/* Sekciu s hotovými kreslí rovnaký kód ako ostatné sekcie (.sec-*). */
+.chev .icon svg { width: 13px; height: 13px; transition: transform 0.15s; }
+.chev.collapsed .icon svg { transform: rotate(-90deg); }
+
+/* ---------- Pridávanie kariet ---------- */
+
+
+.composer { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.composer-ta {
+  width: 100%; font: inherit; font-size: 13.5px;
+  border: 1px solid var(--accent); border-radius: var(--radius-card);
+  padding: 8px 10px; resize: none; outline: none;
+  background: var(--card-bg); color: var(--text);
+  box-shadow: 0 1px 2px var(--shadow-1);
+}
+.composer-row { display: flex; align-items: center; gap: 6px; }
+.composer-hint { font-size: 11px; color: var(--muted); margin-left: auto; }
+
+
+/* ---------- Drag & drop placeholdery ---------- */
+
+/* Miesto, kam položka padne: svieti, nie je to len naznačený obrys.
+   Kurzor ním prechádza – je to kresba, nie cieľ. Keby ho chytal, sadol by si
+   pod kurzor a prvok pod ním by sa k udalosti už nedostal. */
+.card-placeholder {
+  position: relative; flex: 0 0 auto; pointer-events: none;
+  border-radius: var(--radius-card);
+  --puls: var(--mark-card-line);   /* leží na karte, nie na ploche */
+  background: var(--mark-card-fill);
+  box-shadow: 0 0 0 2px var(--mark-card-line),
+              0 0 14px 2px color-mix(in srgb, var(--mark-card-line) 55%, transparent);
+  animation: ph-puls 1.1s ease-in-out infinite;
+}
+/* Pulz svieti farbou `--puls`, aby ten istý pohyb sadol na plochu aj na kartu. */
+@keyframes ph-puls {
+  0%, 100% { box-shadow: 0 0 0 2px var(--puls), 0 0 12px 1px color-mix(in srgb, var(--puls) 45%, transparent); }
+  50%      { box-shadow: 0 0 0 2px var(--puls), 0 0 20px 5px color-mix(in srgb, var(--puls) 65%, transparent); }
+}
+/* časť karty, do ktorej sa práve mieri */
+.cards.drop-in {
+  background: color-mix(in srgb, var(--mark-card-line) 10%, transparent);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mark-card-line) 35%, transparent);
+}
+/* Kým kurzor stojí nad kartou s poznámkami, slot na ploche ustúpi – ostáva
+   však na mieste, aby sa nič nepohlo a cieľ pustenia nekmital. */
+.col-placeholder.muted { opacity: 0.2; animation: none; }
+/* Slot pre poznámku len ukazuje miesto, nezaberá ho: v riadku má nulovú
+   šírku a vo Fluent nulovú výšku, takže karty pod kurzorom neuhýbajú. */
+.row-cols > .col-placeholder.thin {
+  flex: 0 0 0; width: 0; background: none; border: none;
+  animation: none; position: relative; overflow: visible;
+  /* aj prvok nulovej šírky pridá do riadku medzeru navyše – tú vyrušíme,
+     inak by sa karty pri každom posune slotu pohli o 12 px */
+  margin-left: calc(var(--col-gap) / -2); margin-right: calc(var(--col-gap) / -2);
+}
+.row-cols > .col-placeholder.thin::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -7px; width: 14px;
+  border-radius: 8px; background: var(--mark-fill); border: 1px dashed var(--mark-line);
+  animation: ph-puls 1.1s ease-in-out infinite;
+}
+.stacks > .col-placeholder.thin { min-height: 0; height: 8px; }
+
+.col-placeholder {
+  /* pri ťahaní karty má slot jej rozmer (--ph-w), inak je to úzky prúžok */
+  flex: 0 0 var(--ph-w, 14px); width: var(--ph-w, 14px);
+  align-self: stretch; border-radius: 8px;
+  pointer-events: none;   /* kresba, nie cieľ – inak zaclonie kartu pod sebou */
+  background: var(--mark-fill);
+  border: 2px dashed var(--mark-edge);
+  box-shadow: inset 0 0 26px var(--mark-fill);
+  animation: vlozenie 0.16s ease-out;
+}
+
+/* ---------- Toast ---------- */
+
+.toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px;
+  background: var(--card-bg); color: var(--text);
+  border: 1px solid var(--border);
+  padding: 10px 14px; border-radius: var(--radius);
+  box-shadow: 0 6px 20px var(--shadow-2);
+  font-size: 13.5px; z-index: 1000; max-width: min(560px, calc(100vw - 40px));
+  animation: toast-in 0.18s ease-out;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+.toast-action {
+  background: none; border: none; color: var(--accent-text); font-weight: 700;
+  cursor: pointer; font-size: 13.5px; padding: 2px 4px; flex: 0 0 auto;
+}
+.toast-action:hover { text-decoration: underline; }
+.toast-close {
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: 13px; padding: 0 2px; flex: 0 0 auto;
+}
+
+/* ---------- Popover ---------- */
+
+.popover {
+  position: fixed; z-index: 900;
+  background: var(--card-bg); color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 10px;
+  box-shadow: 0 8px 24px var(--shadow-2);
+}
+/* Potvrdenie pri kurzore – užšie než okno, ale rovnako jednoznačné. */
+.confirm-at { max-width: 240px; }
+.confirm-at .confirm-msg { margin: 0 0 10px; font-size: 12.5px; line-height: 1.45; }
+.confirm-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.btn.small { padding: 4px 10px; font-size: 12px; }
+
+/* ---------- Kôš ---------- */
+
+.trash-row {
+  display: flex; align-items: center; gap: 6px;
+  padding: 3px 4px; border-radius: 7px;
+}
+.trash-row:hover { background: var(--hover-soft); }
+.trash-row.picked { background: var(--accent-soft); }
+.trash-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px;
+  border: none; background: none; cursor: pointer; text-align: left;
+  font: inherit; color: var(--text); padding: 2px 0;
+}
+.trash-main .icon svg { width: 14px; height: 14px; opacity: 0.6; }
+.trash-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trash-when { flex: 0 0 auto; font-size: 10.5px; color: var(--muted); }
+.trash-row .icon-btn { opacity: 0; }
+.trash-row:hover .icon-btn, .trash-row.picked .icon-btn { opacity: 0.7; }
+.trash-row .icon-btn:hover { opacity: 1; }
+.trash-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+.trash-bar .btn { flex: 1 1 auto; }
+
+/* Výber nástenok do zdieľania – tichý zoznam so zaškrtávatkom. */
+.share-pick {
+  display: flex; align-items: center; gap: 7px;
+  padding: 3px 4px; border-radius: 7px; cursor: pointer;
+  font-size: 12.5px; color: var(--text);
+}
+.share-pick:hover { background: var(--hover-soft); }
+.share-pick.on { background: var(--accent-soft); }
+.share-pick input { accent-color: var(--accent); cursor: pointer; }
+
+.swatch-grid { display: grid; grid-template-columns: repeat(4, 26px); gap: 7px; }
+.swatch {
+  width: 26px; height: 26px; border-radius: 5px;
+  border: 1px solid var(--card-border); cursor: pointer; padding: 0;
+}
+.swatch:hover { transform: scale(1.1); }
+.swatch.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.tint-grid { display: grid; grid-template-columns: repeat(4, 28px); gap: 7px; }
+.tint-swatch {
+  width: 28px; height: 28px; border-radius: 5px; padding: 0; cursor: pointer;
+  border: 1px solid var(--card-border); background: var(--tint-none);
+}
+.tint-swatch[data-tint="red"] { background: var(--tint-red); }
+.tint-swatch[data-tint="orange"] { background: var(--tint-orange); }
+.tint-swatch[data-tint="amber"] { background: var(--tint-amber); }
+.tint-swatch[data-tint="yellow"] { background: var(--tint-yellow); }
+.tint-swatch[data-tint="lime"] { background: var(--tint-lime); }
+.tint-swatch[data-tint="green"] { background: var(--tint-green); }
+.tint-swatch[data-tint="teal"] { background: var(--tint-teal); }
+.tint-swatch[data-tint="cyan"] { background: var(--tint-cyan); }
+.tint-swatch[data-tint="blue"] { background: var(--tint-blue); }
+.tint-swatch[data-tint="indigo"] { background: var(--tint-indigo); }
+.tint-swatch[data-tint="violet"] { background: var(--tint-violet); }
+.tint-swatch[data-tint="purple"] { background: var(--tint-purple); }
+.tint-swatch[data-tint="pink"] { background: var(--tint-pink); }
+.tint-swatch[data-tint="rose"] { background: var(--tint-rose); }
+.tint-swatch[data-tint="slate"] { background: var(--tint-slate); }
+.tint-swatch:hover { transform: scale(1.1); }
+.tint-swatch.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tint-swatch.none {
+  background: linear-gradient(135deg, var(--card-bg) 44%, var(--danger) 46%,
+                              var(--danger) 54%, var(--card-bg) 56%);
+}
+
+/* ---------- Modálne okno ---------- */
+
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 950;
+  background: rgba(9, 12, 16, 0.5);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal {
+  background: var(--card-bg); border-radius: 10px; padding: 20px 22px;
+  width: 500px; max-width: calc(100vw - 40px); max-height: calc(100vh - 60px);
+  overflow: auto; color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+}
+.modal h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.modal h3 {
+  margin: 20px 0 8px; font-size: 11px; text-transform: uppercase;
+  letter-spacing: 0.8px; color: var(--muted); font-weight: 700;
+}
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.confirm-msg { font-size: 14px; line-height: 1.5; margin: 4px 0 0; }
+
+.segmented {
+  display: flex; gap: 3px; padding: 3px;
+  background: var(--hover-soft); border-radius: 7px;
+}
+.seg {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: none; background: none; color: var(--muted);
+  padding: 8px 6px; border-radius: 5px; cursor: pointer;
+  font-size: 12.5px; font-weight: 500;
+}
+.seg:hover { color: var(--text); }
+.seg.on {
+  background: var(--card-bg); color: var(--text); font-weight: 600;
+  box-shadow: 0 1px 2px var(--shadow-1);
+}
+.seg .icon svg { width: 14px; height: 14px; }
+
+/* ---------- Výber farebnej témy ---------- */
+
+.theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.theme-card {
+  display: flex; align-items: center; gap: 10px; text-align: left;
+  padding: 8px; cursor: pointer;
+  background: var(--card-bg);
+  border: 1px solid var(--border); border-radius: 7px;
+}
+.theme-card:hover { border-color: var(--muted); }
+.theme-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* miniatúra: pozadie aplikácie, v ňom stĺpec s dvomi kartami a bod akcentu */
+.theme-preview {
+  position: relative; flex: 0 0 auto;
+  width: 46px; height: 34px; border-radius: 5px;
+  background: var(--p-app); border: 1px solid var(--border);
+  display: flex; align-items: flex-start; padding: 4px;
+}
+.tp-column {
+  width: 24px; height: 100%; border-radius: 3px; background: var(--p-column);
+  display: flex; flex-direction: column; gap: 2px; padding: 2px;
+}
+.tp-card { height: 6px; border-radius: 2px; background: var(--p-card); }
+.tp-card.short { width: 65%; }
+.tp-dot {
+  position: absolute; right: 5px; bottom: 5px;
+  width: 9px; height: 9px; border-radius: 50%; background: var(--p-accent);
+}
+.theme-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.theme-name {
+  font-size: 12.5px; font-weight: 600; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.theme-note {
+  font-size: 10.5px; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+
+.toggle-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; }
+.toggle-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.toggle-label { font-size: 13.5px; font-weight: 500; }
+.toggle-hint { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.switch-input { position: absolute; opacity: 0; pointer-events: none; }
+.switch {
+  flex: 0 0 auto; width: 38px; height: 22px; border-radius: 999px;
+  background: var(--border); position: relative; transition: background 0.16s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 16px; height: 16px; border-radius: 50%; background: var(--card-bg);
+  transition: transform 0.16s; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.switch-input:checked + .switch { background: var(--accent); }
+.switch-input:checked + .switch::after { transform: translateX(16px); }
+.switch-input:focus-visible + .switch { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.row-inline { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.text-input {
+  flex: 1; min-width: 160px; font: inherit; font-size: 13px;
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--card-bg); color: var(--text); outline-color: var(--accent);
+}
+.text-input.select { cursor: pointer; }
+.file-input { display: none; }
+
+/* ---------- Scrollbary ---------- */
+
+::-webkit-scrollbar { height: 8px; width: 8px; }
+.panel-body::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text) 25%, transparent);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text) 40%, transparent); }
+::-webkit-scrollbar-track { background: transparent; }
+
+
+/* ==================== Položky, termíny, priorita, markery ============ */
+
+.card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+
+.card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+
+/* ---------- štítok termínu ---------- */
+
+.due-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600; line-height: 1;
+  padding: 3px 7px 3px 5px; border-radius: 5px; white-space: nowrap;
+  color: var(--due-later); background: var(--due-later-bg);
+}
+.due-chip .icon svg { width: 12px; height: 12px; }
+.due-chip.b-overdue { color: var(--due-overdue); background: var(--due-overdue-bg); }
+.due-chip.b-today { color: var(--due-today); background: var(--due-today-bg); }
+.due-chip.b-tomorrow, .due-chip.b-week { color: var(--due-soon); background: var(--due-soon-bg); }
+.due-chip.done { opacity: 0.55; text-decoration: line-through; }
+
+/* ---------- markery ---------- */
+
+.marker-chips { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+/* Marker je len ikona vo svojej farbe – podklad ani rámik okolo nej nič
+   nehovoria a v riadku štítkov by robili hluk. */
+.marker-chip {
+  display: inline-flex; align-items: center; line-height: 1;
+  color: var(--m-color);
+}
+.marker-chip .icon svg { width: 14px; height: 14px; }
+.marker-chip.actionable { cursor: pointer; }
+.marker-chip.actionable:hover { filter: brightness(1.15); }
+
+.marker-list {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px;
+  width: 216px;
+}
+/* Farba je pri markeri jeho identita, preto ju ikona nesie vždy;
+   zapnutie hlási podklad a rámik. */
+.marker-opt {
+  display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 1; background: none; border: 1px solid transparent;
+  border-radius: 6px; cursor: pointer; padding: 0;
+  color: var(--m-color); opacity: 0.7; transition: opacity 0.12s;
+}
+.marker-opt .icon svg { width: 16px; height: 16px; }
+.marker-opt:hover { opacity: 1; border-color: var(--m-color); }
+.marker-opt.on {
+  opacity: 1; border-color: var(--m-color);
+  background: color-mix(in srgb, var(--m-color) 16%, transparent);
+}
+
+/* ---------- položky na karte ---------- */
+
+.card-items-head {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  margin-top: 2px;
+}
+.card-items-head .icon svg { width: 12px; height: 12px; }
+.card-items { display: flex; flex-direction: column; gap: 3px; }
+
+.item-mini {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12.5px; min-width: 0;
+  padding: 2px 4px; margin: 0 -4px; border-radius: 4px;
+}
+.item-mini.clickable { cursor: pointer; }
+.item-mini.clickable:hover { background: var(--hover-soft); }
+.item-mini.clickable:hover .item-open { opacity: 1; color: var(--accent-text); }
+
+.item-open {
+  flex: 0 0 auto; width: 18px; height: 18px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 4px; opacity: 0.5; transition: opacity 0.12s;
+}
+.item-open .icon svg { width: 13px; height: 13px; transform: rotate(-90deg); }
+.item-open:hover { background: var(--hover); color: var(--accent-text); opacity: 1; }
+.item-mini.done .item-mini-text { text-decoration: line-through; color: var(--muted); }
+.item-mini-check { width: 13px; height: 13px; margin: 0; accent-color: var(--accent); cursor: pointer; flex: 0 0 auto; }
+.item-mini-text {
+  flex: 1; min-width: 0; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.item-mini-text.link {
+  color: var(--accent-text); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.item-mini-text.link:hover { text-decoration: underline; }
+.item-mini-text.link .icon svg { width: 11px; height: 11px; flex: 0 0 auto; }
+.item-mini .due-chip { font-size: 10px; padding: 2px 5px 2px 4px; }
+.item-mini .due-chip .icon svg { width: 10px; height: 10px; }
+
+.date-input { flex: 0 0 auto; min-width: 0; }
+
+
+
+/* ==================== Bočné panely ================================== */
+
+.side-panel {
+  flex: 0 0 var(--panel-w, 268px); width: var(--panel-w, 268px); min-height: 0;
+  display: flex; flex-direction: column;
+  padding: 12px 0 10px;
+  /* Panel je vysoký toľko, koľko má obsahu – po plochu, nie po okraj
+     obrazovky; až keď sa obsah nezmestí, drží sa výšky okna a scrolluje. */
+  align-self: flex-start;
+  margin-top: 14px; max-height: calc(100% - 24px);
+  /* Panel je karta na ploche – a tak aj vyzerá: rovnaké pozadie ako karty. */
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  margin-bottom: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px var(--shadow-1);
+}
+.side-panel.left { --panel-w: 268px; margin-left: 10px; }
+.side-panel.right { --panel-w: 330px; margin-right: 10px; }
+
+/* Pätka panela hovorí, ako sa má panel správať: či zostáva otvorený, a pri
+   ľavom aj to, či ho má otvárať klik na položku. Tichá, kým naň nezamieriš. */
+.panel-foot {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 2px;
+  margin: 0 12px; padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--on-app) 12%, transparent);
+}
+.panel-foot .icon-btn { opacity: 0.45; }
+.panel-foot .icon-btn:hover { opacity: 1; }
+.panel-foot .icon-btn.on { opacity: 1; color: var(--accent-text); }
+
+/* ---------- Vyrolovanie pri okraji ----------
+   V tomto režime panel plochu neodtláča: leží nad ňou odsunutý bokom a
+   vyrolí ho až úzky pás pri okraji obrazovky. Zroluje sa, keď ukazovateľ
+   opustí pás aj panel. */
+.panel-edge { display: none; }
+body.left-hover #left-edge, body.right-hover #right-edge {
+  display: block; position: absolute; top: 0; bottom: 0; width: 14px; z-index: 6;
+}
+.panel-edge.left { left: 0; }
+.panel-edge.right { right: 0; }
+
+body.left-hover #left-panel, body.right-hover #right-panel {
+  position: absolute; top: 0; z-index: 7;
+  /* Tu panel leží nad kartami – vlások a tieň ho od nich oddelia. */
+  transition: transform 0.18s ease, opacity 0.18s ease;
+  box-shadow: 0 8px 28px var(--shadow-2),
+              0 0 0 1px color-mix(in srgb, var(--on-app) 12%, transparent);
+}
+body.left-hover #left-panel { left: 0; transform: translateX(calc(-100% - 14px)); opacity: 0; }
+body.right-hover #right-panel { right: 0; transform: translateX(calc(100% + 14px)); opacity: 0; }
+body.left-hover.left-peek #left-panel,
+body.right-hover.right-peek #right-panel { transform: none; opacity: 1; }
+
+.panel-head {
+  display: flex; align-items: center; gap: 4px;
+  padding: 0 12px 12px;
+}
+/* Jeden prepínač ikon pre lištu aj panely; `wide` ho roztiahne na šírku. */
+.icon-tabs {
+  display: flex; gap: 3px; flex: 0 0 auto;
+  background: var(--hover-soft); border-radius: 11px; padding: 4px;
+}
+.icon-tabs.wide { width: 100%; }
+/* V hornej lište je pás užší, aby lišta nebola vyššia než jej tlačidlá. */
+.topbar .icon-tabs { padding: 2px; border-radius: 9px; }
+/* Prepínač časového úseku nesie slová, nie ikony – musí sa rozšíriť. */
+.icon-tab.text { width: auto; padding: 0 10px; font-size: 11.5px; font-weight: 600; }
+.icon-tab {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 34px; padding: 0;
+  border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; transition: background 0.12s, color 0.12s;
+}
+.icon-tabs.wide .icon-tab { flex: 1; width: auto; }
+.icon-tab:hover { color: var(--text); }
+.icon-tab.on {
+  color: var(--accent-text); background: var(--card-bg);
+  box-shadow: 0 1px 2px var(--shadow-1);
+}
+.icon-tab .icon svg { width: 19px; height: 19px; }
+
+.panel-body {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  margin: 0 4px; padding: 10px 8px 20px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+/* Panel sa scrolluje, takže polia si držia svoju výšku a nestláčajú sa. */
+.panel-body > * { flex: 0 0 auto; }
+
+
+.panel-title-row { display: flex; align-items: center; gap: 6px; }
+.panel-title-row.spaced { margin-top: 14px; }
+.panel-title {
+  flex: 1; font-size: 11px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.8px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.panel-empty { font-size: 12.5px; color: var(--muted); margin: 4px 0; line-height: 1.5; }
+.panel-list { display: flex; flex-direction: column; gap: 3px; }
+
+.field-label {
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.7px; margin-top: 10px;
+}
+
+/* ---------- Zoznam nástenok a skupín ---------- */
+
+.board-list, .group-list { display: flex; flex-direction: column; gap: 1px; }
+
+.board-row, .group-row {
+  display: flex; align-items: center; gap: 2px; border-radius: 6px; padding: 1px;
+}
+.board-row:hover, .group-row:hover { background: var(--hover-soft); }
+.board-row.active { background: var(--accent-soft); }
+
+.board-row-name, .group-row-name {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
+  background: none; border: none; cursor: pointer; color: var(--text);
+  padding: 7px 8px; border-radius: 5px; text-align: left; font-size: 13.5px;
+}
+.board-row-title, .group-row-title {
+  flex: 1; min-width: 0; font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.board-row.active .board-row-title { font-weight: 700; }
+.board-row:not(.active) .board-row-title { color: var(--muted); }
+.board-row-meta {
+  font-size: 11px; color: var(--muted); flex: 0 0 auto;
+  min-width: 18px; text-align: right;
+}
+.board-row-actions { display: none; gap: 1px; flex: 0 0 auto; }
+.board-row:hover .board-row-actions { display: flex; }
+.group-dash {
+  width: 12px; height: 12px; flex: 0 0 auto; border-radius: 3px;
+  border: 1px dashed var(--muted);
+}
+
+.inline-edit {
+  width: 100%; font: inherit; font-size: 13.5px; font-weight: 600;
+  border: 1px solid var(--accent); border-radius: 5px; outline: none;
+  padding: 6px 8px; background: var(--card-bg); color: var(--text);
+}
+
+/* ---------- Detail karty a položky ---------- */
+
+.crumb {
+  color: inherit;
+  display: flex; flex-direction: column; gap: 2px; align-items: flex-start;
+  background: var(--hover-soft); border: none; border-radius: 6px;
+  padding: 7px 9px; cursor: pointer; text-align: left; width: 100%;
+}
+.crumb.static { cursor: default; }
+.crumb:not(.static):hover { background: var(--accent-soft); }
+.crumb-card { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.crumb-path { font-size: 10.5px; color: var(--muted); }
+
+.detail-text {
+  width: 100%; min-height: 38px; font: inherit; font-size: 13.5px; line-height: 1.5;
+  border: 1px solid var(--border); border-radius: 6px; outline-color: var(--accent);
+  padding: 8px 10px; resize: none; background: var(--card-bg); color: var(--text);
+}
+.open-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--accent-text); text-decoration: none; font-size: 12.5px; font-weight: 600;
+  padding: 4px 0;
+}
+.open-link:hover { text-decoration: underline; }
+.open-link .icon svg { width: 13px; height: 13px; }
+
+.attr-editor { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.attr-row { display: flex; flex-direction: column; gap: 5px; }
+.attr-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.7px;
+}
+.attr-label .icon svg { width: 13px; height: 13px; }
+.attr-value { display: flex; align-items: center; gap: 6px; }
+.attr-value.col { flex-direction: column; align-items: stretch; gap: 5px; }
+.attr-hint { font-size: 10.5px; color: var(--muted); line-height: 1.45; margin: 0; }
+.attr-hint.spaced { margin: 8px 0; }
+.date-input.grow { flex: 1; }
+
+.marker-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+/* Farba je pri markeri jeho identita (desať vlajok sa inak nedá rozoznať),
+   takže ikona ju nesie vždy; zapnutie hlási podklad a rámik. */
+.marker-toggle {
+  display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 1; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--card-bg); color: var(--m-color); opacity: 0.7;
+  cursor: pointer; padding: 0; transition: opacity 0.12s;
+}
+.marker-toggle .icon svg { width: 16px; height: 16px; }
+.marker-toggle:hover { opacity: 1; border-color: var(--m-color); }
+.marker-toggle.on {
+  opacity: 1; border-color: var(--m-color);
+  background: color-mix(in srgb, var(--m-color) 16%, transparent);
+}
+
+.item-list { display: flex; flex-direction: column; gap: 2px; }
+.item-list-row {
+  display: flex; align-items: center; gap: 5px;
+  border-radius: 5px; padding: 2px;
+}
+.item-list-row:hover { background: var(--hover-soft); }
+.item-list-row.done .item-list-text { text-decoration: line-through; color: var(--muted); }
+.item-list-name {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px;
+  background: none; border: none; cursor: pointer; color: var(--text);
+  padding: 5px 6px; border-radius: 4px; text-align: left; font-size: 12.5px;
+}
+.item-list-name .icon svg { width: 13px; height: 13px; color: var(--muted); }
+.item-list-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.full { width: 100%; justify-content: center; }
+
+/* ---------- Priorita ako číslo ---------- */
+
+.prio-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700; line-height: 1;
+  padding: 3px 7px; border-radius: 5px; white-space: nowrap;
+  color: var(--prio-ink); background: var(--prio-bg);
+}
+.prio-chip .icon svg { width: 12px; height: 12px; }
+.prio-chip.band-high { --prio-ink: var(--due-overdue); --prio-bg: var(--due-overdue-bg); }
+.prio-chip.band-mid { --prio-ink: var(--due-today); --prio-bg: var(--due-today-bg); }
+.prio-chip.band-low { --prio-ink: var(--due-later); --prio-bg: var(--due-later-bg); }
+.prio-chip.clickable, .due-chip.clickable { cursor: pointer; }
+.prio-chip.clickable:hover, .due-chip.clickable:hover { filter: brightness(1.06); }
+
+.prio-picker { display: flex; flex-direction: column; gap: 7px; min-width: 188px; }
+.prio-legend {
+  display: flex; justify-content: space-between;
+  font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px;
+}
+.prio-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.prio-grid.inline { grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.prio-opt {
+  border: 1px solid var(--border); border-radius: 5px;
+  background: var(--card-bg); color: var(--text);
+  font-size: 12px; font-weight: 700; padding: 7px 0; cursor: pointer;
+}
+.prio-grid.inline .prio-opt { padding: 5px 0; font-size: 11px; }
+.prio-opt:hover { border-color: var(--muted); }
+.prio-opt.on { border-color: transparent; color: var(--prio-ink); background: var(--prio-bg); }
+.prio-opt.band-high { --prio-ink: var(--due-overdue); --prio-bg: var(--due-overdue-bg); }
+.prio-opt.band-mid { --prio-ink: var(--due-today); --prio-bg: var(--due-today-bg); }
+.prio-opt.band-low { --prio-ink: var(--due-later); --prio-bg: var(--due-later-bg); }
+
+/* ---------- Výber termínu ---------- */
+
+.due-picker { display: flex; flex-direction: column; gap: 3px; min-width: 208px; }
+.due-quick {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border: none; background: none; color: var(--text); cursor: pointer;
+  padding: 7px 8px; border-radius: 5px; font-size: 13px;
+}
+.due-quick:hover { background: var(--hover-soft); }
+.due-quick.on { background: var(--accent-soft); font-weight: 600; }
+.due-quick-date { font-size: 11px; color: var(--muted); }
+.due-custom { margin-top: 4px; }
+.due-clear {
+  display: flex; align-items: center; gap: 6px; margin-top: 4px;
+  border: none; background: none; color: var(--danger); cursor: pointer;
+  padding: 6px 8px; border-radius: 5px; font-size: 12.5px; font-weight: 600;
+}
+.due-clear:hover { background: var(--hover-soft); }
+.due-clear .icon svg { width: 13px; height: 13px; }
+
+/* ---------- Filtre panelov ---------- */
+
+.filter-bar { display: flex; margin: 6px 0 2px; }
+.filter-btn {
+  flex: 1; display: flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--card-bg); color: var(--muted);
+  padding: 6px 9px; cursor: pointer; font-size: 11.5px; text-align: left;
+}
+.filter-btn:hover { color: var(--text); }
+.filter-btn .icon svg { width: 13px; height: 13px; }
+
+.filter-pop { display: flex; flex-direction: column; gap: 3px; width: 274px; }
+.filter-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 10.5px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.7px; padding: 8px 4px 3px;
+}
+.filter-all {
+  border: none; background: none; color: var(--accent-text);
+  font-size: 10.5px; font-weight: 700; cursor: pointer; padding: 2px 4px;
+  text-transform: none; letter-spacing: 0;
+}
+.filter-list { display: flex; flex-direction: column; gap: 1px; max-height: 168px; overflow-y: auto; }
+.filter-list.tall { max-height: 232px; }
+.filter-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 6px; border-radius: 5px; cursor: pointer; font-size: 12.5px;
+}
+.filter-row:hover { background: var(--hover-soft); }
+.filter-check { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); flex: 0 0 auto; }
+.filter-card { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-where { font-size: 10.5px; color: var(--muted); flex: 0 0 auto; }
+
+/* ---------- Riadky v paneloch ---------- */
+
+.group-head {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;
+  color: var(--muted); padding: 6px 8px; min-height: 28px;
+}
+.group-head.collapsible {
+  cursor: pointer; border: none; background: none; width: 100%;
+  border-radius: 5px; text-align: left;
+}
+.group-head.collapsible:hover { background: var(--hover-soft); color: var(--text); }
+.group-head .icon svg { width: 13px; height: 13px; transition: transform 0.15s; }
+.group-head .icon.collapsed svg { transform: rotate(-90deg); }
+.group-head.past { opacity: 0.65; }
+/* Drobné verzálky potrebujú 4,5 : 1 – čistá termínová farba ju na svetlej
+   ploche nedá, preto sa primieša k farbe textu (rovnako ako --accent-text). */
+.group-head.band-high { color: color-mix(in srgb, var(--due-overdue) 72%, var(--text)); }
+.group-head.band-mid { color: color-mix(in srgb, var(--due-today) 62%, var(--text)); }
+.group-head > span:not(.group-count):not(.icon) { flex: 1; min-width: 0; }
+.group-head > .icon { flex: 0 0 auto; }
+.group-count {
+  font-weight: 600; background: var(--hover-soft); color: var(--muted);
+  border-radius: 999px; padding: 1px 6px; letter-spacing: 0; flex: 0 0 auto;
+}
+.group-head.drop-target {
+  background: var(--accent-soft); color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.group-box { display: flex; flex-direction: column; gap: 3px; }
+
+.entry-row {
+  display: flex; align-items: flex-start; gap: 7px;
+  padding: 7px 8px; border-radius: 6px;
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  cursor: grab;
+}
+.entry-row:active { cursor: grabbing; }
+.entry-row.dragging { opacity: 0.4; }
+.entry-row.done { opacity: 0.55; }
+.entry-row.done .entry-text { text-decoration: line-through; }
+.entry-check { width: 14px; height: 14px; margin: 2px 0 0; accent-color: var(--accent); cursor: pointer; flex: 0 0 auto; }
+.entry-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.entry-text { font-size: 12.5px; line-height: 1.35; color: var(--text); word-break: break-word; }
+.entry-text.link {
+  color: var(--accent-text); text-decoration: none;
+  display: inline-flex; align-items: baseline; gap: 4px;
+}
+.entry-text.link:hover { text-decoration: underline; }
+.entry-text.link .icon svg { width: 11px; height: 11px; }
+.entry-where {
+  display: flex; flex-direction: column; gap: 1px; align-items: flex-start;
+  background: none; border: none; cursor: pointer; padding: 0; text-align: left; max-width: 100%;
+}
+.entry-card, .entry-path {
+  font-size: 10.5px; color: var(--muted); max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.entry-path { opacity: 0.8; }
+.entry-where:hover .entry-card, .entry-where:hover .entry-path { color: var(--accent-text); opacity: 1; }
+.entry-badges { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.entry-add-due {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 20px; border-radius: 4px;
+  border: 1px dashed var(--border); background: none; color: var(--muted); cursor: pointer; padding: 0;
+}
+.entry-add-due:hover { color: var(--accent-text); border-color: var(--accent); }
+.entry-add-due .icon svg { width: 12px; height: 12px; }
+
+/* odznak s počtom na tlačidle panela */
+/* ---------- Skupiny kariet na nástenke ---------- */
+
+.col-group {
+  display: flex; align-items: stretch; gap: var(--col-gap);
+  padding: 20px 8px 8px; border: 1px dashed var(--group-line);
+  border-radius: 12px; position: relative; flex: 0 0 auto;
+}
+.col-group-head {
+  position: absolute; top: 2px; left: 8px; right: 8px;
+  display: flex; align-items: center; gap: 2px;
+}
+/* Názov skupiny leží na ploche nástenky, nie na karte – preto --on-app. */
+.col-group-title {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: none; background: none; cursor: pointer; padding: 1px 5px;
+  border-radius: 5px; color: var(--on-app); opacity: 0.85;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+  max-width: 100%; overflow: hidden;
+}
+.col-group-title:hover {
+  opacity: 1; background: color-mix(in srgb, var(--on-app) 14%, transparent);
+}
+.col-group-title .icon svg { width: 12px; height: 12px; }
+.cg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cg-edit { max-width: 200px; font-size: 11px; }
+.cg-del { color: var(--on-app); opacity: 0; transition: opacity 0.13s; }
+.col-group:hover .cg-del { opacity: 0.7; }
+.cg-del:hover { opacity: 1; }
+/* V Stĺpcoch rámik nemá ako vzniknúť – karty skupiny sú v rôznych dráhach.
+   Príslušnosť nesie karta: prerušovaný prstenec a názov skupiny nad záhlavím. */
+.column.in-group { outline: 1px dashed var(--group-line); outline-offset: 3px; }
+.column > .col-group-head { position: static; margin: -4px 0 6px -5px; }
+.column .col-group-title, .column .cg-del { color: var(--text); }
+.column:hover .cg-del { opacity: 0.7; }
+
+/* rámik je počas ťahania viditeľnejší – je to cieľ pustenia */
+body.dragging-col .col-group {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.item-mini.selected { background: var(--accent-soft); border-radius: 4px; }
+
+.row-inline.tight { margin-top: 4px; }
+
+/* Nastavenie sprintu: dva rovnaké stĺpce, každý so svojou menovkou. */
+.sprint-set { display: flex; gap: 8px; margin-top: 8px; }
+.sprint-field { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.sprint-field .text-input { width: 100%; min-width: 0; flex: 0 0 auto; }
+
+
+/* ---------- Ponuka akcií karty ---------- */
+
+.card-menu { display: flex; flex-direction: column; gap: 1px; min-width: 214px; }
+.card-menu-item {
+  display: flex; align-items: center; gap: 9px;
+  border: none; background: none; color: var(--text); cursor: pointer;
+  padding: 8px 9px; border-radius: 5px; font-size: 13px; text-align: left;
+}
+.card-menu-item:hover { background: var(--hover-soft); }
+.card-menu-item .icon svg { width: 15px; height: 15px; color: var(--muted); }
+.card-menu-item.danger { color: var(--danger); }
+.card-menu-item.danger .icon svg { color: var(--danger); }
+.cm-label { flex: 1; }
+.cm-hint { font-size: 11px; color: var(--muted); }
+.card-menu-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* ---------- Výber skupiny ---------- */
+
+.group-picker { display: flex; flex-direction: column; gap: 1px; min-width: 218px; }
+.gp-head {
+  font-size: 10.5px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.7px; padding: 2px 4px 6px;
+}
+.gp-opt {
+  display: flex; align-items: center; gap: 9px;
+  border: none; background: none; color: var(--text); cursor: pointer;
+  padding: 7px 9px; border-radius: 5px; font-size: 13px; text-align: left;
+}
+.gp-opt:hover { background: var(--hover-soft); }
+.gp-opt.on { background: var(--accent-soft); font-weight: 600; }
+.gp-dash {
+  width: 13px; height: 13px; flex: 0 0 auto; border-radius: 3px;
+  border: 1px dashed var(--muted);
+}
+.gp-dash.none { border-style: solid; opacity: 0.35; }
+.gp-new { display: flex; align-items: center; gap: 6px; }
+.gp-new .text-input { font-size: 12.5px; padding: 6px 8px; }
+.gp-new .btn { padding: 6px 9px; }
+
+/* Fade na pravom okraji nástenky – aby bolo vidieť, že obsah pokračuje
+   a nie je zakrytý panelom. */
+#board { position: relative; }
+.shell::after {
+  content: ""; position: absolute; top: 14px; bottom: 10px; width: 26px;
+  right: var(--right-panel-w, 0px);
+  pointer-events: none; opacity: 0; transition: opacity 0.15s;
+  background: linear-gradient(to right, transparent, var(--app-bg));
+}
+.shell.can-scroll-right::after { opacity: 0.9; }
+
+/* ---------- Záloha do Google Drive ---------- */
+
+.drive-steps {
+  margin: 6px 0 8px; padding-left: 20px;
+  font-size: 12px; color: var(--muted); line-height: 1.6;
+}
+.drive-steps li { margin-bottom: 3px; }
+.drive-steps a { color: var(--accent-text); }
+.drive-steps b { color: var(--text); font-weight: 600; }
+
+.drive-uri {
+  background: var(--hover-soft); border: 1px solid var(--border);
+  border-radius: 5px; padding: 7px 9px; margin-top: 2px;
+}
+.drive-uri code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px; color: var(--text); word-break: break-all;
+}
+.attr-hint.drive-error { color: var(--due-overdue); font-weight: 600; }
+
+
+.version-badge {
+  flex: 0 0 auto; font-size: 10px; font-weight: 700; letter-spacing: 0;
+  color: var(--muted); background: var(--hover-soft);
+  border-radius: 999px; padding: 2px 7px; text-transform: none;
+}
+
+
+/* ---------- Zoznam na výber karty / položky ---------- */
+
+.picker-list { display: flex; flex-direction: column; gap: 1px; margin-top: 4px; }
+.picker-col {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.7px; padding: 10px 6px 3px;
+}
+.picker-card {
+  font-size: 11px; color: var(--muted); padding: 6px 6px 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.picker-row {
+  display: flex; align-items: center; gap: 8px;
+  border: none; background: none; color: var(--text); cursor: pointer;
+  padding: 7px 8px; border-radius: 5px; font-size: 13px; text-align: left;
+}
+.picker-row:hover { background: var(--accent-soft); }
+.picker-row.indent { padding-left: 18px; }
+.picker-row.done .picker-text { text-decoration: line-through; color: var(--muted); }
+.picker-row .icon svg { width: 14px; height: 14px; color: var(--muted); flex: 0 0 auto; }
+.picker-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-meta { font-size: 10.5px; color: var(--muted); flex: 0 0 auto; }
+
+
+/* ---------- Karta reaguje na klik ---------- */
+
+.card.clickable { cursor: pointer; }
+.card.clickable:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--card-border)); }
+
+
+
+
+/* ---------- Výber skupiny pre kartu ---------- */
+
+.gp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gp-count {
+  font-size: 10.5px; color: var(--muted); background: var(--hover-soft);
+  border-radius: 999px; padding: 1px 6px; flex: 0 0 auto;
+}
+.swatch-grid.inline { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 4px; }
+.crumb.back .icon svg { width: 13px; height: 13px; transform: rotate(90deg); }
+
+/* ---------- Markery: ťahanie na položku a kartu ---------- */
+
+.marker-toggle[draggable="true"] { cursor: grab; }
+body.dragging-marker .card,
+body.dragging-marker .col-header {
+  outline: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px;
+}
+.card.marker-over, .col-header.marker-over {
+  outline: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
+.col-markers { padding: 0 6px 6px; }
+
+/* Prázdny stupeň priority je tichší, ale zostáva cieľom pretiahnutia. */
+.group-head.empty { opacity: 0.45; }
+.group-head.empty .group-count { display: none; }
+.group-head.empty:hover, .group-head.empty.drop-target { opacity: 1; }
+
+
+/* ---------- Riadok markerov v detaile ---------- */
+
+.marker-inline { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.chip-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1px dashed var(--border); background: none; color: var(--muted);
+  border-radius: var(--radius-ctl); padding: 3px 7px; cursor: pointer; font-size: 11.5px;
+}
+.chip-btn:hover { color: var(--text); border-color: var(--accent); }
+.chip-btn .icon svg { width: 13px; height: 13px; }
+
+/* ==================== Zobrazenia: prepínač, timeline, tabuľka ======== */
+
+.view-empty { color: var(--on-app-soft); font-size: 13px; padding: 24px 4px; }
+
+/* ---------- Timeline: dráhy podľa termínu ---------- */
+
+.timeline { display: flex; gap: 12px; align-items: flex-start; padding-bottom: 8px; }
+.lane {
+  flex: 0 0 300px; width: 300px;
+  background: var(--column-bg); border-radius: var(--radius);
+  padding: 10px 10px 12px; display: flex; flex-direction: column;
+  box-shadow: 0 2px 10px var(--shadow-1);
+}
+.lane.past { opacity: 0.72; }
+.lane.muted-lane { background: color-mix(in srgb, var(--column-bg) 70%, var(--app-bg)); }
+.lane-head { display: flex; align-items: center; gap: 8px; padding: 2px 2px 10px; }
+.lane-title {
+  flex: 1; min-width: 0; font-size: 11.5px; font-weight: 700; color: var(--text);
+  text-transform: uppercase; letter-spacing: 0.6px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lane-count {
+  font-size: 10.5px; font-weight: 600; color: var(--muted);
+  background: var(--hover-soft); border-radius: 999px; padding: 1px 7px;
+}
+.lane-list { display: flex; flex-direction: column; gap: 8px; }
+.lane-card {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+  text-align: left; border: none; cursor: pointer;
+  background: var(--card-bg); border-radius: var(--radius-card);
+  padding: 9px 11px 9px 13px;
+  position: relative; overflow: hidden;
+}
+.lane-card::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--lane-color);
+}
+.lane-card:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+.lane-card.sub { margin-left: 16px; }
+.lane-where { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+.lane-text { font-size: 13px; line-height: 1.4; color: var(--text); }
+.lane-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+
+/* ---------- Tabuľka: všetko editovateľné v riadku ---------- */
+
+/* Tabuľka aj Gantt ležia priamo na ploche, aby párny riadok bol naozaj farba
+   pozadia. Odvodené farby preto musia vychádzať z plochy, nie z povrchu
+   karty – prepíšu sa raz tu na koreni pohľadu a všetko vnútri ich zdedí,
+   takže jednotlivé pravidlá o tom nemusia vedieť. `--app-text` dáva téma:
+   Navy Board má v tmavom režime tmavú plochu aj tmavý text, tam by sa
+   hlavným textom nedalo čítať. */
+.gantt, .grid-table {
+  --column-bg: var(--app-bg);
+  --text: var(--app-text);
+  --muted: color-mix(in srgb, var(--app-text) 75%, var(--app-bg));
+  --border: color-mix(in srgb, var(--app-text) 14%, var(--app-bg));
+  --divider: color-mix(in srgb, var(--app-text) 18%, transparent);
+  /* Bunky bez vlastnej farby dedia `color` z <body>, kam prepis premennej
+     nedosiahne – preto ho pohľad nastaví aj priamo. */
+  color: var(--text);
+}
+.grid-table {
+  display: flex; flex-direction: column; min-width: 820px;
+  background: transparent; padding: 10px 12px 12px;
+}
+/* Sedem stopôt = sedem buniek riadku: text, karta, začiatok, termín,
+   priorita, markery, akcie. Keď sa počty rozídu, posledná bunka pretečie
+   na ďalší riadok. */
+.grid-row {
+  display: grid;
+  grid-template-columns:
+    minmax(200px, 2.2fr)   /* položka */
+    minmax(110px, 0.9fr)   /* karta */
+    124px                  /* začiatok */
+    124px                  /* termín */
+    76px                   /* priorita */
+    118px                  /* stav */
+    minmax(96px, 0.8fr)    /* markery */
+    34px;                  /* kôš */
+  align-items: center; gap: 6px;
+  padding: 2px 8px; border-radius: 8px;
+}
+.grid-row.head {
+  font-size: 10.5px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.7px;
+  padding-bottom: 8px; position: sticky; top: 0; z-index: 2;
+  background: var(--column-bg);
+}
+/* Striedavý podklad namiesto čiar, rovnako ako v Ganttovi: jeden riadok je
+   priamo farba plochy, druhý od nej odskočí len o kúsok. */
+.grid-row:not(.head):nth-of-type(even) {
+  background: color-mix(in srgb, var(--text) 4%, var(--column-bg));
+}
+.grid-row:not(.head):hover { background: color-mix(in srgb, var(--accent) 8%, var(--column-bg)); }
+.grid-row.sub .grid-cell.text { padding-left: 20px; }
+.grid-row.done .grid-input { text-decoration: line-through; color: var(--muted); }
+.grid-cell { min-width: 0; display: flex; align-items: center; gap: 6px; }
+/* kôš je tichý, kým naň človek nezamieri */
+.grid-cell.actions { justify-content: flex-end; }
+.grid-cell.actions .icon-btn { opacity: 0; transition: opacity 0.12s; }
+.grid-row:hover .grid-cell.actions .icon-btn { opacity: 0.7; }
+.grid-cell.actions .icon-btn:hover { opacity: 1; }
+.grid-quiet {
+  color: var(--muted); font-size: 12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* polia bez rámika – rám sa ukáže až pri práci s nimi */
+.grid-input, .grid-select {
+  width: 100%; min-width: 0; font: inherit; font-size: 13px;
+  color: var(--text); background: none; border: 1px solid transparent;
+  border-radius: 6px; padding: 3px 6px;
+}
+.grid-input:hover, .grid-select:hover { border-color: var(--border); }
+.grid-input:focus, .grid-select:focus {
+  outline: none; border-color: var(--accent); background: var(--card-bg);
+}
+.grid-select.narrow { width: auto; }
+.grid-input.date { font-size: 11.5px; padding: 3px 2px; }
+.grid-check { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: pointer; flex: 0 0 auto; }
+.grid-cell.markers { flex-wrap: wrap; }
+
+#board[data-view="table"] { padding-right: 12px; }
+
+/* ---------- Nápoveda ku skratkám (drž Alt) ---------- */
+
+body.alt-hints [data-ak] { position: relative; }
+body.alt-hints [data-ak]::after {
+  content: attr(data-ak);
+  position: absolute; top: -6px; right: -6px; z-index: 5;
+  min-width: 15px; height: 15px; padding: 0 3px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 4px; background: var(--accent); color: var(--accent-ink, #fff);
+  font-size: 9.5px; font-weight: 800; line-height: 1;
+  box-shadow: 0 1px 3px var(--shadow-2); pointer-events: none;
+}
+/* Koľko zvýraznení je zapnutých – drobný odznak v rohu ikony v lište.
+   Pod Altom ustúpi nápovede skratky, aby sa dva odznaky neprekryli. */
+.topbar .icon-btn { position: relative; }
+.hl-badge {
+  position: absolute; top: -2px; right: -2px;
+  min-width: 14px; height: 14px; padding: 0 3px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: var(--accent); color: var(--accent-ink, #fff);
+  font-size: 9px; font-weight: 800; line-height: 1;
+  box-shadow: 0 1px 3px var(--shadow-2); pointer-events: none;
+}
+body.alt-hints .hl-badge { display: none; }
+
+/* vybraná karta – aby bolo vidieť, kam mieria skratky a šípky */
+.column.selected-col { box-shadow: inset 0 0 0 2px var(--accent-soft); }
+
+/* ---------- Gantt: klasická časová os ---------- */
+
+/* Gantt berie celú plochu a posúva sa sám v sebe – os inak nemá kam rásť. */
+#board[data-view="gantt"] {
+  padding: 0; margin: 4px 8px 8px 0; gap: 0; align-items: stretch;
+}
+.gantt {
+  flex: 1; min-height: 0; width: 100%; overflow: auto;
+  /* Bez vlastného podkladu: párny riadok je tak naozaj farba plochy
+     a nepárny od nej odskočí len o kúsok. */
+  background: transparent; border-radius: var(--radius);
+}
+.gantt-grid { display: flex; flex-direction: column; width: max-content; min-width: 100%; }
+.gantt-row { display: flex; align-items: stretch; }
+.gantt-track { display: flex; position: relative; flex: 0 0 auto; width: var(--track-w); }
+
+/* Názvy vľavo zostávajú na mieste aj pri posune do strán; hlavička hore. */
+.gantt-name {
+  position: sticky; left: 0; z-index: 2;
+  flex: 0 0 236px; width: 236px; min-width: 0;
+  display: flex; align-items: center; gap: 7px;
+  /* menovka je sticky, musí byť nepriehľadná – preto podklad maľuje sama */
+  padding: 3px 10px 3px 8px; background: var(--column-bg);
+  font-size: 12.5px; color: var(--text);
+  border-right: 1px solid var(--border);
+}
+.gn-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gantt-name.link {
+  border: none; border-right: 1px solid var(--border);
+  cursor: pointer; text-align: left; font: inherit; font-size: 12.5px;
+}
+.gantt-head { position: sticky; top: 0; z-index: 4; background: var(--column-bg); }
+.gh-top .gantt-name {
+  font-size: 10.5px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.gantt-group-cell {
+  flex: 0 0 auto; display: flex; align-items: center; padding: 3px 8px;
+  font-size: 11px; font-weight: 700; color: var(--text); white-space: nowrap;
+  overflow: hidden; border-left: 1px solid var(--border);
+}
+.gantt-unit {
+  flex: 0 0 var(--unit-w); width: var(--unit-w);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 2px 0 4px; font-size: 9px; color: var(--muted);
+  border-left: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+}
+.gu-label { font-size: 11px; font-weight: 600; color: var(--text); }
+.gh-units { border-bottom: 1px solid var(--border); }
+
+/* Riadky nesú len striedavý podklad: párne priehľadné, nepárne mierne
+   stmavené. Farbu karty ukazuje bodka pri jej hlavičke, pruh vľavo od nej
+   a pruhy v osi – keby ju mal každý riadok, os by sa v pásoch stratila.
+   (V tmavej téme je to stmavenie prirodzene mierne zosvetlenie: tmavý
+   podklad sa už stmaviť nedá tak, aby to bolo vidieť.) */
+.gantt-body .gantt-row {
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+}
+.gantt-row.task { min-height: 30px; }
+/* priehľadný pruh drží zarovnanie s hlavičkou karty, ktorá ho má farebný */
+.gantt-row.task .gantt-name { border-left: 3px solid transparent; padding-left: 13px; }
+.gantt-row.task.alt, .gantt-row.task.alt .gantt-name {
+  background: color-mix(in srgb, var(--text) 4%, var(--column-bg));
+}
+.gantt-row.task:hover, .gantt-row.task:hover .gantt-name {
+  background: color-mix(in srgb, var(--accent) 8%, var(--column-bg));
+}
+.gantt-row.sub .gantt-name { padding-left: 27px; color: var(--muted); font-size: 12px; }
+.gantt-row.done .gn-text { text-decoration: line-through; opacity: 0.65; }
+
+/* Karta: hlavička skupiny úloh. Od svojich riadkov ju odlišuje len o niečo
+   silnejšie stmavenie a tučné písmo; z farby karty ostal pruh vľavo a bodka. */
+.gantt-row.group { min-height: 26px; background: color-mix(in srgb, var(--text) 8%, var(--column-bg)); }
+.gantt-row.group .gantt-name {
+  font-weight: 700; font-size: 12px;
+  border-left: 3px solid var(--row-color);
+  background: color-mix(in srgb, var(--text) 8%, var(--column-bg));
+}
+.gantt-count { margin-left: auto; font-size: 10px; font-weight: 700; color: var(--muted); }
+.gantt-dot { width: 8px; height: 8px; border-radius: 3px; flex: 0 0 auto; }
+
+/* Presun úlohy do inej karty: celá cieľová skupina sa rozsvieti. */
+.gantt-name[draggable="true"] { cursor: grab; }
+.gantt-name[draggable="true"]:active { cursor: grabbing; }
+.gantt-row.dragging { opacity: 0.4; }
+.gantt-row.drop-target .gantt-name {
+  box-shadow: inset 2px 0 0 var(--mark-card-line), inset -1px 0 0 var(--mark-card-line);
+}
+.gantt-row.drop-target { background: color-mix(in srgb, var(--mark-card-line) 16%, transparent); }
+
+.gantt-cell {
+  flex: 0 0 var(--unit-w); width: var(--unit-w);
+  border-left: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+}
+/* Víkend je len tichší pruh; dnešok zvislá linka, nie vyfarbený stĺpec. */
+.gantt-cell.weekend, .gantt-unit.weekend { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.gantt-cell.today, .gantt-unit.today { border-left: 2px solid var(--accent); }
+.gantt-unit.today { background: var(--accent-soft); }
+
+.gantt-bar {
+  position: absolute; top: 4px; bottom: 4px; z-index: 1;
+  display: flex; align-items: center;
+  background: var(--bar-color); border-radius: 7px;
+  padding: 0 9px; cursor: grab; touch-action: none;
+  box-shadow: 0 1px 2px var(--shadow-1);
+}
+.gantt-bar.dragging { cursor: grabbing; opacity: 0.85; }
+.gantt-bar.done { opacity: 0.5; }
+.gantt-bar-text {
+  font-size: 11.5px; font-weight: 600; color: #fff;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+.gantt-grip {
+  position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize;
+}
+.gantt-grip.left { left: 0; border-radius: 7px 0 0 7px; }
+.gantt-grip.right { right: 0; border-radius: 0 7px 7px 0; }
+.gantt-bar:hover .gantt-grip { background: rgba(255, 255, 255, 0.28); }
+
+
+/* ==================== Sekcie v karte a zbalenie ===================== */
+
+.sec { margin-top: 8px; }
+.sec-bar { display: flex; align-items: center; gap: 4px; }
+.sec-head {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px;
+  background: none; border: none; cursor: pointer; text-align: left;
+  color: var(--muted); font-size: 12.5px; font-weight: 600;
+  padding: 4px 5px; border-radius: 7px;
+}
+.sec-head:hover { background: var(--hover-soft); color: var(--text); }
+.sec-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sec-count {
+  font-size: 10.5px; font-weight: 600; color: var(--muted);
+  background: var(--hover-soft); border-radius: 999px; padding: 1px 7px; flex: 0 0 auto;
+}
+.sec-list { margin-top: 4px; }
+.sec-list.collapsed { display: none; }
+body.dragging-card .sec-list.collapsed { display: flex !important; min-height: 44px; }
+.sec-bar .icon-btn { opacity: 0; transition: opacity 0.12s; }
+.sec:hover .sec-bar .icon-btn { opacity: 0.7; }
+.sec-bar .icon-btn:hover { opacity: 1; }
+.sec-done .sec-head { opacity: 0.8; }
+
+/* ---------- Zbalená karta ---------- */
+
+/* Zbalenie mení výšku, nie šírku – riadok kariet tak nepreskakuje. */
+.column.collapsed { padding-bottom: 8px; }
+.column.collapsed .col-header { padding-bottom: 2px; }
+
+/* Zhrnutie zbalenej karty drží jeden rad; zalomí sa až keď sa nezmestí. */
+.col-summary {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: 6px 8px; padding: 2px 4px 0;
+}
+.cs-count { font-size: 12.5px; color: var(--muted); }
+.cs-prio {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; font-weight: 700; border-radius: 5px; padding: 2px 6px;
+  background: var(--hover-soft); color: var(--muted);
+}
+.cs-prio.band-high { color: var(--due-overdue); background: var(--due-overdue-bg); }
+.cs-prio.band-mid { color: var(--due-today); background: var(--due-today-bg); }
+.cs-x { font-weight: 600; opacity: 0.75; }
+
+/* ---------- Ovládanie položky ---------- */
+
+/* Sedí nad hornou hranou položky a je vidieť až pri prejdení myšou:
+   v pokoji zostáva položka čistá, v ruke je všetko na jeden klik. */
+.card-tools {
+  position: absolute; top: -12px; right: 10px; z-index: 4;
+  display: flex; align-items: center; gap: 1px; padding: 2px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--card-bg) 82%, transparent);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 2px 8px var(--shadow-1);
+  backdrop-filter: blur(6px);
+  opacity: 0; pointer-events: none; transition: opacity 0.12s;
+}
+/* Vybraná položka pás nedrží – ukáže sa len pod myšou alebo pri klávesnici. */
+.card:hover .card-tools,
+.card-tools:focus-within { opacity: 0.88; pointer-events: auto; }
+.card-tools:hover { opacity: 1; }
+.ct-btn {
+  width: 21px; height: 21px; border-radius: 5px; border: none; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; color: var(--muted); cursor: pointer;
+}
+.ct-btn .icon svg { width: 13px; height: 13px; }
+.ct-btn:hover { background: var(--hover); color: var(--text); }
+.ct-btn.danger:hover {
+  background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger);
+}
+
+/* Zadaný údaj sa mení klikom priamo naň. */
+.chip-edit { cursor: pointer; }
+.chip-edit:hover {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* ---------- Dátumovník ---------- */
+
+/* Dve strany vedľa seba: vľavo začiatok, vpravo termín. */
+/* Na úzkom okne sa strany zalomia pod seba, nech okienko nepretečie. */
+.due-sides {
+  display: flex; align-items: flex-start; flex-wrap: wrap; gap: 16px;
+  max-width: min(574px, calc(100vw - 40px));
+}
+.due-side { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.due-side-title {
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.7px;
+}
+.due-do-row { display: flex; align-items: flex-start; gap: 12px; }
+.due-cal-col { display: flex; flex-direction: column; gap: 7px; width: 196px; }
+
+/* Tenká čiara medzi stranami; na koncoch sa stráca, aby nekrájala okienko. */
+.due-sides > .due-side + .due-side { position: relative; padding-left: 16px; }
+.due-sides > .due-side + .due-side::before {
+  content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 1px;
+  background: linear-gradient(to bottom,
+    transparent, var(--divider) 14%, var(--divider) 86%, transparent);
+}
+.due-quicks { display: flex; flex-direction: column; gap: 3px; min-width: 132px; }
+.due-picker .date-input { width: 100%; min-width: 0; }
+.due-picker .due-clear { margin-top: 10px; width: 100%; justify-content: center; }
+
+.cal { width: 196px; flex: 0 0 auto; }
+.cal-head { display: flex; align-items: center; gap: 2px; margin-bottom: 4px; }
+.cal-title { flex: 1; text-align: center; font-size: 12.5px; font-weight: 600; }
+.cal-nav {
+  width: 22px; height: 22px; border: none; background: none; border-radius: 5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--muted); cursor: pointer; padding: 0;
+}
+.cal-nav:hover { background: var(--hover); color: var(--text); }
+.cal-nav .icon svg { width: 14px; height: 14px; }
+.cal-nav.prev .icon svg { transform: rotate(90deg); }
+.cal-nav.next .icon svg { transform: rotate(-90deg); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-dow {
+  font-size: 9.5px; font-weight: 700; color: var(--muted);
+  text-align: center; padding-bottom: 2px; letter-spacing: 0.3px;
+}
+.cal-day {
+  height: 24px; padding: 0; border: none; background: none; border-radius: 5px;
+  font: inherit; font-size: 12px; color: var(--text); cursor: pointer;
+}
+.cal-day.empty { visibility: hidden; }
+.cal-day:hover { background: var(--hover); }
+/* Dnešok drží prstenec, vybraný deň plochu – nech sa dajú rozoznať naraz. */
+.cal-day.today { box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+.cal-day.in { background: var(--accent-soft); border-radius: 2px; }
+.cal-day.on {
+  background: var(--accent); color: var(--accent-ink); font-weight: 700;
+}
+
+/* ---------- Zvýraznenie ---------- */
+
+.topbar-sep {
+  flex: 0 0 auto; width: 1px; height: 20px; margin: 0 3px;
+  background: color-mix(in srgb, var(--on-app) 22%, transparent);
+}
+
+/* Filtre nič neskrývajú – čo do výberu nepatrí, len ustúpi do pozadia.
+   Pod myšou sa vráti, aby sa dalo prečítať aj to stlmené. */
+.card.dim, .lane-card.dim, .grid-row.dim, .gantt-row.dim {
+  opacity: 0.3; transition: opacity 0.12s;
+}
+.card.dim:hover, .lane-card.dim:hover, .grid-row.dim:hover, .gantt-row.dim:hover {
+  opacity: 0.72;
+}
+
+
+/* ==================== Poznámky ====================================== */
+
+/* Karta s poznámkami je taká široká ako jej najširšia poznámka –
+   násobok bežnej šírky karty aj s medzerami medzi nimi. */
+/* Samostatná poznámka je na ploche sama za seba – karta okolo nej zmizne. */
+.column.is-notes.bare {
+  background: none; box-shadow: none; padding: 0;
+}
+.column.is-notes.bare .note { box-shadow: 0 2px 10px var(--shadow-1); }
+
+.column.is-notes {
+  --col-span: 1;
+  width: calc(var(--col-w) * var(--col-span) + var(--col-gap) * (var(--col-span) - 1));
+  flex-basis: calc(var(--col-w) * var(--col-span) + var(--col-gap) * (var(--col-span) - 1));
+}
+
+/* Prepínač zobrazenia poznámok: tri spôsoby, jeden klik, pod záhlavím karty. */
+.note-views { align-self: flex-start; padding: 2px; margin: 0 0 8px; border-radius: 9px; }
+.note-views .icon-tab { width: 28px; height: 22px; border-radius: 6px; }
+.note-views .icon-tab .icon svg { width: 14px; height: 14px; }
+
+.notes { display: flex; flex-direction: column; gap: 10px; }
+/* Pod sebou: zoznam sa scrolluje a dá sa ťahať myšou ako papier. */
+.notes-stack {
+  max-height: calc(100vh - 230px); overflow-y: auto; overflow-x: hidden;
+  /* Posuvný zoznam oreže všetko, čo presahuje jeho okraj. Bez rezervy zo
+     všetkých strán by prstenec upravovanej poznámky aj svietiaca linka
+     miesta pustenia boli vidieť len tam, kde náhodou bolo miesto. */
+  padding: 3px; cursor: grab;
+}
+.notes-stack.grabbing { cursor: grabbing; user-select: none; }
+.notes-stack::-webkit-scrollbar { width: 6px; }
+.notes-thumbs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+/* ---------- Jedna poznámka ---------- */
+
+.note {
+  background: var(--card-bg); border-radius: var(--radius-card);
+  padding: 10px 12px 12px; position: relative;
+  box-shadow: 0 1px 2px var(--shadow-1);
+}
+.note[data-tint="red"], .note-thumb[data-tint="red"], .note-row[data-tint="red"] { background: var(--tint-red); }
+.note[data-tint="orange"], .note-thumb[data-tint="orange"], .note-row[data-tint="orange"] { background: var(--tint-orange); }
+.note[data-tint="amber"], .note-thumb[data-tint="amber"], .note-row[data-tint="amber"] { background: var(--tint-amber); }
+.note[data-tint="yellow"], .note-thumb[data-tint="yellow"], .note-row[data-tint="yellow"] { background: var(--tint-yellow); }
+.note[data-tint="lime"], .note-thumb[data-tint="lime"], .note-row[data-tint="lime"] { background: var(--tint-lime); }
+.note[data-tint="green"], .note-thumb[data-tint="green"], .note-row[data-tint="green"] { background: var(--tint-green); }
+.note[data-tint="teal"], .note-thumb[data-tint="teal"], .note-row[data-tint="teal"] { background: var(--tint-teal); }
+.note[data-tint="cyan"], .note-thumb[data-tint="cyan"], .note-row[data-tint="cyan"] { background: var(--tint-cyan); }
+.note[data-tint="blue"], .note-thumb[data-tint="blue"], .note-row[data-tint="blue"] { background: var(--tint-blue); }
+.note[data-tint="indigo"], .note-thumb[data-tint="indigo"], .note-row[data-tint="indigo"] { background: var(--tint-indigo); }
+.note[data-tint="violet"], .note-thumb[data-tint="violet"], .note-row[data-tint="violet"] { background: var(--tint-violet); }
+.note[data-tint="purple"], .note-thumb[data-tint="purple"], .note-row[data-tint="purple"] { background: var(--tint-purple); }
+.note[data-tint="pink"], .note-thumb[data-tint="pink"], .note-row[data-tint="pink"] { background: var(--tint-pink); }
+.note[data-tint="rose"], .note-thumb[data-tint="rose"], .note-row[data-tint="rose"] { background: var(--tint-rose); }
+.note[data-tint="slate"], .note-thumb[data-tint="slate"], .note-row[data-tint="slate"] { background: var(--tint-slate); }
+.note[data-tint]:not([data-tint="none"]) { color: var(--tint-ink); }
+.note[data-tint]:not([data-tint="none"]) .note-title { color: var(--tint-ink); }
+
+.note-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.note-title {
+  flex: 1; min-width: 0; text-align: left; border: none; background: none;
+  font-size: 13.5px; font-weight: 700; color: var(--text); cursor: text;
+  padding: 2px 4px; border-radius: 5px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.note-title:hover { background: var(--hover-soft); }
+.note-count {
+  font-size: 10.5px; font-weight: 700; color: var(--muted);
+  background: var(--hover-soft); border-radius: 999px; padding: 1px 6px;
+}
+.note-tools { display: flex; gap: 1px; opacity: 0; transition: opacity 0.12s; }
+.note:hover .note-tools, .note-tools:focus-within { opacity: 0.9; }
+.nt-btn {
+  width: 22px; height: 22px; border: none; background: none; border-radius: 5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--muted); cursor: pointer; padding: 0;
+}
+.nt-btn .icon svg { width: 13px; height: 13px; }
+.nt-btn:hover { background: var(--hover); color: var(--text); }
+
+/* ---------- Riadky poznámky ---------- */
+
+.note-body { display: flex; flex-direction: column; gap: 1px; }
+.nline {
+  display: flex; align-items: baseline; gap: 6px;
+  font-size: 13px; line-height: 1.5; color: inherit;
+}
+.nline-text { min-width: 0; overflow-wrap: anywhere; }
+.nline-empty { display: inline-block; height: 1em; }
+.nline.k-h1 { font-size: 16px; font-weight: 700; margin-top: 6px; letter-spacing: -0.2px; }
+.nline.k-h2 { font-size: 14px; font-weight: 700; margin-top: 4px; }
+.nline-dot { color: var(--muted); flex: 0 0 auto; font-size: 11px; }
+.nline-check { flex: 0 0 auto; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.nline.done .nline-text { text-decoration: line-through; opacity: 0.55; }
+
+/* Pole úpravy sedí na mieste textu, len bez okrasy – písanie tak
+   nepreskočí a poznámka nemení veľkosť. */
+.note-edit {
+  width: 100%; border: none; outline: none; resize: none; overflow: hidden;
+  background: none; color: inherit;
+  font: inherit; font-size: 13px; line-height: 1.5;
+  padding: 0; min-height: 60px;
+}
+.note.editing { box-shadow: 0 0 0 2px var(--accent); }
+/* Úchop poznámky: úzka lišta hore, za ktorú sa ťahá. Nadpis je tlačidlo
+   a tlačidlo štart ťahania prehltne, preto má poznámka vlastný holý pruh.
+   Nástroje sedia v lište a ukážu sa pri prejdení myšou; výška je pevná,
+   aby sa poznámka pri hoveri nemenila – v Stĺpcoch by inak preskladala
+   všetko pod sebou. */
+.note-grip {
+  position: relative; display: flex; align-items: center; height: 20px;
+  margin: -6px -8px 3px; padding: 0 4px; border-radius: 6px;
+  transition: background 0.12s;
+}
+.note-grip[draggable="true"] { cursor: grab; }
+.note-grip[draggable="true"]:active, .note.dragging .note-grip { cursor: grabbing; }
+.note:hover .note-grip { background: var(--hover-soft); }
+.note-grip .note-tools { margin-left: auto; }
+.note-grip .nt-btn { width: 20px; height: 20px; }
+.note-grip .nt-btn .icon svg { width: 12px; height: 12px; }
+.note.dragging { opacity: 0.4; }
+/* Miesto, kam poznámka padne – svieti nad jej horným okrajom. */
+.note.drop-at, .note-thumb.drop-at, .note-row.drop-at {
+  box-shadow: 0 -3px 0 -1px var(--mark-card-line), 0 1px 2px var(--shadow-1);
+}
+/* Pustenie na koniec zoznamu nemá pred čím svietiť, tak svieti celý. */
+/* Prázdna karta ako cieľ pustenia poznámky – ešte nemá zoznam, svieti celá. */
+.column.drop-at {
+  outline: 2px dashed var(--mark-edge); outline-offset: 2px;
+}
+.notes.drop-at {
+  outline: 2px dashed var(--mark-card-edge); outline-offset: 3px; border-radius: var(--radius-card);
+}
+
+/* ---------- Dlaždice a riadky ---------- */
+
+.note-thumb, .note-row {
+  display: flex; text-align: left; border: 1px solid var(--card-border);
+  background: var(--card-bg); border-radius: var(--radius-card);
+  cursor: pointer; color: var(--text); font: inherit;
+}
+.note-thumb {
+  flex-direction: column; gap: 4px; padding: 9px 10px; min-height: 64px;
+}
+.note-row { align-items: baseline; gap: 8px; padding: 7px 10px; }
+.note-thumb:hover, .note-row:hover { border-color: var(--accent); }
+.nt-title, .nr-title {
+  font-size: 12.5px; font-weight: 700;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.nt-lines, .nr-hint {
+  font-size: 11px; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.nr-hint { flex: 1; min-width: 0; }
+
+/* Plávajúci náhľad dlaždice. */
+.note-preview {
+  position: fixed; z-index: 950; width: 320px; max-height: 70vh; overflow: hidden;
+  border-radius: var(--radius); box-shadow: 0 12px 32px var(--shadow-2);
+  background: var(--card-bg); border: 1px solid var(--border); padding: 4px;
+  pointer-events: none;
+}
+.note-preview .note { box-shadow: none; }
+
+/* ---------- Cez obrazovku ---------- */
+
+.note-overlay {
+  position: fixed; inset: 0; z-index: 1100;
+  background: color-mix(in srgb, var(--app-bg) 72%, transparent);
+  backdrop-filter: blur(3px);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 34px 20px;
+}
+.no-box {
+  background: var(--column-bg); border-radius: var(--radius);
+  box-shadow: 0 18px 48px var(--shadow-2);
+  width: min(860px, 100%); max-height: calc(100vh - 68px);
+  overflow-y: auto; padding: 12px 16px 20px;
+}
+.note-overlay.many .no-box { width: min(1100px, 100%); cursor: grab; }
+.note-overlay.many .no-box.grabbing { cursor: grabbing; user-select: none; }
+.no-bar { display: flex; justify-content: flex-end; }
+.no-head { margin: 0 0 12px; font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+.no-list { display: flex; flex-direction: column; gap: 14px; }
+.note.full { box-shadow: none; border: 1px solid var(--card-border); padding: 16px 18px; }
+.note.full .nline { font-size: 14px; line-height: 1.6; }
+.note.full .note-edit { font-size: 14px; line-height: 1.6; min-height: 200px; }
+
+/* ---------- Drobnosti ---------- */
+
+.add-note {
+  display: flex; align-items: center; gap: 6px; width: 100%;
+  border: 1px dashed var(--border); background: none; color: var(--muted);
+  border-radius: var(--radius-card); padding: 7px 10px; cursor: pointer;
+  font-size: 12.5px;
+}
+.add-note:hover { color: var(--text); border-color: var(--muted); background: var(--hover-soft); }
+.span-pick { display: flex; gap: 4px; }
+.span-opt {
+  min-width: 34px; padding: 6px 8px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--card-bg); color: var(--text);
+  font-size: 12px; font-weight: 700;
+}
+.span-opt.on { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
+
+/* ---------- Stav úlohy ----------
+   Stav je jediná hodnota, preto je to odznak s bodkou a názvom, nie ikona
+   ako marker. Farbu nesie premenná --s-color z definície stavu. */
+
+.status-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10.5px; font-weight: 700; line-height: 1.25;
+  padding: 1px 7px 1px 5px; border-radius: 999px; white-space: nowrap;
+  background: color-mix(in srgb, var(--s-color) 16%, transparent);
+  color: color-mix(in srgb, var(--s-color) 70%, var(--text));
+}
+.status-chip.compact { font-size: 10px; padding: 0 6px 0 4px; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--s-color); flex: 0 0 auto; }
+.status-list { display: flex; flex-direction: column; gap: 2px; min-width: 172px; }
+.status-opt {
+  display: flex; align-items: center; gap: 8px; text-align: left;
+  border: 1px solid transparent; background: none; cursor: pointer;
+  padding: 6px 8px; border-radius: 7px; color: var(--text); font: inherit; font-size: 12.5px;
+}
+.status-opt:hover { background: var(--hover-soft); }
+.status-opt.on {
+  background: color-mix(in srgb, var(--s-color) 16%, transparent);
+  border-color: color-mix(in srgb, var(--s-color) 45%, transparent); font-weight: 600;
+}
+.status-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* v detaile položky sú stavy vedľa seba ako malé prepínače */
+.status-inline { display: flex; flex-wrap: wrap; gap: 4px; }
+.status-inline .status-opt { padding: 3px 8px 3px 6px; font-size: 11.5px; border-color: var(--card-border); }
+/* bodka pri názve sekcie, ktorá zbiera stav */
+.sec-status { width: 7px; height: 7px; border-radius: 50%; background: var(--s-color); flex: 0 0 auto; }
+.gp-opt .status-chip { margin-left: auto; }
+.gp-sub {
+  font-size: 10.5px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.5px; padding: 6px 9px 2px;
+}
+
+/* nastavenia: zoznamy stavov a šablón sekcií */
+.set-list { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.set-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.set-row.sub { padding-left: 2px; }
+.text-input.grow { flex: 1; min-width: 0; }
+.set-label { font-size: 11.5px; color: var(--muted); flex: 0 0 auto; }
+.set-tpl { display: flex; flex-direction: column; padding: 4px 0 6px; border-bottom: 1px dashed var(--border); }
+.set-check-label {
+  display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto;
+  font-size: 11.5px; color: var(--muted); cursor: pointer; white-space: nowrap;
+}
+.set-check { accent-color: var(--accent); margin: 0; }
+.color-input {
+  width: 24px; height: 24px; padding: 0; border: none; background: none;
+  cursor: pointer; flex: 0 0 auto; border-radius: 50%;
+}
+.color-input::-webkit-color-swatch-wrapper { padding: 2px; }
+.color-input::-webkit-color-swatch { border: none; border-radius: 50%; }
+</style>
+<style>[data-theme="navy-board"][data-mode="light"] { --app-bg: #F5F5F6; --column-bg: #D7DFEC; --card-bg: #FFFFFF; --text: #172B4D; --accent: #0C66E4; --accent-ink: #FFFFFF; --mark: #0C66E4; --mark-card: #0C66E4; --app-ink: #111827; --app-text: #172B4D; }
+[data-theme="navy-board"][data-mode="dark"] { --app-bg: #1C2B45; --column-bg: #E9EBEF; --card-bg: #FFFFFF; --text: #172B4D; --accent: #0C66E4; --accent-ink: #FFFFFF; --mark: #307DE8; --mark-card: #0C66E4; --app-ink: #FFFFFF; --app-text: #FFFFFF; }
+[data-theme="atlassian-classic"][data-mode="light"] { --app-bg: #F5F5F6; --column-bg: #DDE0E6; --card-bg: #FFFFFF; --text: #172B4D; --accent: #0052CC; --accent-ink: #FFFFFF; --mark: #0052CC; --mark-card: #0052CC; --app-ink: #111827; --app-text: #172B4D; }
+[data-theme="atlassian-classic"][data-mode="dark"] { --app-bg: #1D2125; --column-bg: #101214; --card-bg: #22272B; --text: #C7D1DB; --accent: #579DFF; --accent-ink: #111827; --mark: #579DFF; --mark-card: #579DFF; --app-ink: #FFFFFF; --app-text: #C7D1DB; }
+[data-theme="notion-minimal"][data-mode="light"] { --app-bg: #F7F7F7; --column-bg: #E7E7E2; --card-bg: #FFFFFF; --text: #37352F; --accent: #2EAADC; --accent-ink: #111827; --mark: #2588B0; --mark-card: #2380A5; --app-ink: #111827; --app-text: #37352F; }
+[data-theme="notion-minimal"][data-mode="dark"] { --app-bg: #191919; --column-bg: #202020; --card-bg: #252525; --text: #E3E3E3; --accent: #2EAADC; --accent-ink: #111827; --mark: #2EAADC; --mark-card: #2EAADC; --app-ink: #FFFFFF; --app-text: #E3E3E3; }
+[data-theme="github-dev"][data-mode="light"] { --app-bg: #F5F5F6; --column-bg: #DFE3E8; --card-bg: #FFFFFF; --text: #24292F; --accent: #0969DA; --accent-ink: #FFFFFF; --mark: #0969DA; --mark-card: #0969DA; --app-ink: #111827; --app-text: #24292F; }
+[data-theme="github-dev"][data-mode="dark"] { --app-bg: #101214; --column-bg: #161B22; --card-bg: #21262D; --text: #C9D1D9; --accent: #58A6FF; --accent-ink: #111827; --mark: #549FF3; --mark-card: #58A6FF; --app-ink: #FFFFFF; --app-text: #C9D1D9; }
+[data-theme="ice-nordic"][data-mode="light"] { --app-bg: #F6F6F7; --column-bg: #D5E0EC; --card-bg: #FFFFFF; --text: #102A43; --accent: #2075BC; --accent-ink: #FFFFFF; --mark: #2075BC; --mark-card: #2075BC; --app-ink: #111827; --app-text: #102A43; }
+[data-theme="ice-nordic"][data-mode="dark"] { --app-bg: #141619; --column-bg: #1E293B; --card-bg: #334155; --text: #F1F5F9; --accent: #38BDF8; --accent-ink: #111827; --mark: #33A4D7; --mark-card: #38BDF8; --app-ink: #FFFFFF; --app-text: #F1F5F9; }
+[data-theme="corporate-navy"][data-mode="light"] { --app-bg: #F5F5F6; --column-bg: #D8E2F4; --card-bg: #FFFFFF; --text: #0F1A30; --accent: #2B6CB0; --accent-ink: #FFFFFF; --mark: #2B6CB0; --mark-card: #2B6CB0; --app-ink: #111827; --app-text: #0F1A30; }
+[data-theme="corporate-navy"][data-mode="dark"] { --app-bg: #0F1113; --column-bg: #131B2E; --card-bg: #1C2841; --text: #E2E8F0; --accent: #63B3ED; --accent-ink: #111827; --mark: #5BA3D7; --mark-card: #5FABE3; --app-ink: #FFFFFF; --app-text: #E2E8F0; }
+[data-theme="sage-harmony"][data-mode="light"] { --app-bg: #F6F6F6; --column-bg: #D8E3D8; --card-bg: #FFFFFF; --text: #1E251E; --accent: #16A34A; --accent-ink: #111827; --mark: #149343; --mark-card: #12823B; --app-ink: #111827; --app-text: #1E251E; }
+[data-theme="sage-harmony"][data-mode="dark"] { --app-bg: #121612; --column-bg: #1C221C; --card-bg: #252E25; --text: #E2E8E2; --accent: #4ADE80; --accent-ink: #111827; --mark: #3CAC65; --mark-card: #41B86C; --app-ink: #FFFFFF; --app-text: #E2E8E2; }
+[data-theme="neutral-charcoal"][data-mode="light"] { --app-bg: #F5F5F5; --column-bg: #DFE3E6; --card-bg: #FFFFFF; --text: #212529; --accent: #495057; --accent-ink: #FFFFFF; --mark: #52585F; --mark-card: #495057; --app-ink: #111827; --app-text: #212529; }
+[data-theme="neutral-charcoal"][data-mode="dark"] { --app-bg: #212529; --column-bg: #343A40; --card-bg: #495057; --text: #F8F9FA; --accent: #CED4DA; --accent-ink: #111827; --mark: #A3A8AE; --mark-card: #BFC5CB; --app-ink: #FFFFFF; --app-text: #F8F9FA; }
+[data-theme="ivory-sand"][data-mode="light"] { --app-bg: #F8F8F7; --column-bg: #EBE3D0; --card-bg: #FFFFFF; --text: #3D3A35; --accent: #D97706; --accent-ink: #111827; --mark: #C36B05; --mark-card: #AE5F05; --app-ink: #111827; --app-text: #3D3A35; }
+[data-theme="ivory-sand"][data-mode="dark"] { --app-bg: #1A1917; --column-bg: #262421; --card-bg: #33302B; --text: #EBE6DF; --accent: #F59E0B; --accent-ink: #111827; --mark: #DF910C; --mark-card: #EB980C; --app-ink: #FFFFFF; --app-text: #EBE6DF; }</style>
+<style>
+/* Zdieľaný pohľad sa nedá meniť – ovládanie, ktoré by lákalo na klik, tu nie je. */
+body { margin: 0; }
+.share-top { display: flex; align-items: center; gap: 12px; padding: 10px 20px 6px; }
+.share-name { font-size: 15px; font-weight: 600; color: var(--on-app); }
+.share-note { margin-left: auto; font-size: 11.5px; color: var(--on-app-soft); }
+#share-boards { display: flex; gap: 3px; }
+.column .col-fold { pointer-events: none; }
+.card, .item-mini, .note { cursor: default; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="share-top">
+    <span class="share-name" id="share-title"></span>
+    <div class="icon-tabs" id="share-boards" hidden></div>
+    <span class="share-note">zdieľané na čítanie · 2026-09-21</span>
+  </header>
+  <div class="shell"><main id="board"></main></div>
+</div>
+<script id="airban-data" type="application/json">{"themeId":"atlassian-classic","mode":"dark","sharedAt":"2026-09-21","icons":{"plus":"\u003cpath d=\"M11 11V5H13V11H19V13H13V19H11V13H5V11H11Z\">\u003c/path>","pencil":"\u003cpath d=\"M15.7279 9.57627L14.3137 8.16206L5 17.4758V18.89H6.41421L15.7279 9.57627ZM17.1421 8.16206L18.5563 6.74785L17.1421 5.33363L15.7279 6.74785L17.1421 8.16206ZM7.24264 20.89H3V16.6473L16.435 3.21231C16.8256 2.82179 17.4587 2.82179 17.8492 3.21231L20.6777 6.04074C21.0682 6.43126 21.0682 7.06443 20.6777 7.45495L7.24264 20.89Z\">\u003c/path>","trash":"\u003cpath d=\"M17 6H22V8H20V21C20 21.5523 19.5523 22 19 22H5C4.44772 22 4 21.5523 4 21V8H2V6H7V3C7 2.44772 7.44772 2 8 2H16C16.5523 2 17 2.44772 17 3V6ZM18 8H6V20H18V8ZM9 11H11V17H9V11ZM13 11H15V17H13V11ZM9 4V6H15V4H9Z\">\u003c/path>","droplet":"\u003cpath d=\"M12 3.09723L7.05025 8.04697C4.31658 10.7806 4.31658 15.2128 7.05025 17.9465C9.78392 20.6801 14.2161 20.6801 16.9497 17.9465C19.6834 15.2128 19.6834 10.7806 16.9497 8.04697L12 3.09723ZM12 0.268799L18.364 6.63276C21.8787 10.1475 21.8787 15.846 18.364 19.3607C14.8492 22.8754 9.15076 22.8754 5.63604 19.3607C2.12132 15.846 2.12132 10.1475 5.63604 6.63276L12 0.268799Z\">\u003c/path>","checksquare":"\u003cpath d=\"M4 3H20C20.5523 3 21 3.44772 21 4V20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V4C3 3.44772 3.44772 3 4 3ZM5 5V19H19V5H5ZM11.0026 16L6.75999 11.7574L8.17421 10.3431L11.0026 13.1716L16.6595 7.51472L18.0737 8.92893L11.0026 16Z\">\u003c/path>","x":"\u003cpath d=\"M11.9997 10.5865L16.9495 5.63672L18.3637 7.05093L13.4139 12.0007L18.3637 16.9504L16.9495 18.3646L11.9997 13.4149L7.04996 18.3646L5.63574 16.9504L10.5855 12.0007L5.63574 7.05093L7.04996 5.63672L11.9997 10.5865Z\">\u003c/path>","chevron":"\u003cpath d=\"M11.9999 13.1714L16.9497 8.22168L18.3639 9.63589L11.9999 15.9999L5.63599 9.63589L7.0502 8.22168L11.9999 13.1714Z\">\u003c/path>","chevronsLeft":"\u003cpath d=\"M4.83582 12L11.0429 18.2071L12.4571 16.7929L7.66424 12L12.4571 7.20712L11.0429 5.79291L4.83582 12ZM10.4857 12L16.6928 18.2071L18.107 16.7929L13.3141 12L18.107 7.20712L16.6928 5.79291L10.4857 12Z\">\u003c/path>","chevronsRight":"\u003cpath d=\"M19.1642 12L12.9571 5.79291L11.5429 7.20712L16.3358 12L11.5429 16.7929L12.9571 18.2071L19.1642 12ZM13.5143 12L7.30722 5.79291L5.89301 7.20712L10.6859 12L5.89301 16.7929L7.30722 18.2071L13.5143 12Z\">\u003c/path>","sliders":"\u003cpath d=\"M6.17071 18C6.58254 16.8348 7.69378 16 9 16C10.3062 16 11.4175 16.8348 11.8293 18H22V20H11.8293C11.4175 21.1652 10.3062 22 9 22C7.69378 22 6.58254 21.1652 6.17071 20H2V18H6.17071ZM12.1707 11C12.5825 9.83481 13.6938 9 15 9C16.3062 9 17.4175 9.83481 17.8293 11H22V13H17.8293C17.4175 14.1652 16.3062 15 15 15C13.6938 15 12.5825 14.1652 12.1707 13H2V11H12.1707ZM6.17071 4C6.58254 2.83481 7.69378 2 9 2C10.3062 2 11.4175 2.83481 11.8293 4H22V6H11.8293C11.4175 7.16519 10.3062 8 9 8C7.69378 8 6.58254 7.16519 6.17071 6H2V4H6.17071ZM9 6C9.55228 6 10 5.55228 10 5C10 4.44772 9.55228 4 9 4C8.44772 4 8 4.44772 8 5C8 5.55228 8.44772 6 9 6ZM15 13C15.5523 13 16 12.5523 16 12C16 11.4477 15.5523 11 15 11C14.4477 11 14 11.4477 14 12C14 12.5523 14.4477 13 15 13ZM9 20C9.55228 20 10 19.5523 10 19C10 18.4477 9.55228 18 9 18C8.44772 18 8 18.4477 8 19C8 19.5523 8.44772 20 9 20Z\">\u003c/path>","download":"\u003cpath d=\"M13 10H18L12 16L6 10H11V3H13V10ZM4 19H20V12H22V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V12H4V19Z\">\u003c/path>","upload":"\u003cpath d=\"M4 19H20V12H22V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V12H4V19ZM13 9V16H11V9H6L12 3L18 9H13Z\">\u003c/path>","copy":"\u003cpath d=\"M6.9998 6V3C6.9998 2.44772 7.44752 2 7.9998 2H19.9998C20.5521 2 20.9998 2.44772 20.9998 3V17C20.9998 17.5523 20.5521 18 19.9998 18H16.9998V20.9991C16.9998 21.5519 16.5499 22 15.993 22H4.00666C3.45059 22 3 21.5554 3 20.9991L3.0026 7.00087C3.0027 6.44811 3.45264 6 4.00942 6H6.9998ZM5.00242 8L5.00019 20H14.9998V8H5.00242ZM8.9998 6H16.9998V16H18.9998V4H8.9998V6Z\">\u003c/path>","boards":"\u003cpath d=\"M8.58579 17H3V15H21V17H15.4142L18.6569 20.2426L17.2426 21.6569L13 17.4142V20H11V17.4142L6.75736 21.6569L5.34315 20.2426L8.58579 17ZM5 3H19C19.5523 3 20 3.44772 20 4V14H4V4C4 3.44772 4.44772 3 5 3ZM6 5V12H18V5H6Z\">\u003c/path>","sun":"\u003cpath d=\"M12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16ZM11 1H13V4H11V1ZM11 20H13V23H11V20ZM3.51472 4.92893L4.92893 3.51472L7.05025 5.63604L5.63604 7.05025L3.51472 4.92893ZM16.9497 18.364L18.364 16.9497L20.4853 19.0711L19.0711 20.4853L16.9497 18.364ZM19.0711 3.51472L20.4853 4.92893L18.364 7.05025L16.9497 5.63604L19.0711 3.51472ZM5.63604 16.9497L7.05025 18.364L4.92893 20.4853L3.51472 19.0711L5.63604 16.9497ZM23 11V13H20V11H23ZM4 11V13H1V11H4Z\">\u003c/path>","moon":"\u003cpath d=\"M10 7C10 10.866 13.134 14 17 14C18.9584 14 20.729 13.1957 21.9995 11.8995C22 11.933 22 11.9665 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C12.0335 2 12.067 2 12.1005 2.00049C10.8043 3.27098 10 5.04157 10 7ZM4 12C4 16.4183 7.58172 20 12 20C15.0583 20 17.7158 18.2839 19.062 15.7621C18.3945 15.9187 17.7035 16 17 16C12.0294 16 8 11.9706 8 7C8 6.29648 8.08133 5.60547 8.2379 4.938C5.71611 6.28423 4 8.9417 4 12Z\">\u003c/path>","link":"\u003cpath d=\"M18.3638 15.5355L16.9496 14.1213L18.3638 12.7071C20.3164 10.7545 20.3164 7.58866 18.3638 5.63604C16.4112 3.68341 13.2453 3.68341 11.2927 5.63604L9.87849 7.05025L8.46428 5.63604L9.87849 4.22182C12.6122 1.48815 17.0443 1.48815 19.778 4.22182C22.5117 6.95549 22.5117 11.3876 19.778 14.1213L18.3638 15.5355ZM15.5353 18.364L14.1211 19.7782C11.3875 22.5118 6.95531 22.5118 4.22164 19.7782C1.48797 17.0445 1.48797 12.6123 4.22164 9.87868L5.63585 8.46446L7.05007 9.87868L5.63585 11.2929C3.68323 13.2455 3.68323 16.4113 5.63585 18.364C7.58847 20.3166 10.7543 20.3166 12.7069 18.364L14.1211 16.9497L15.5353 18.364ZM14.8282 7.75736L16.2425 9.17157L9.17139 16.2426L7.75717 14.8284L14.8282 7.75736Z\">\u003c/path>","calendar":"\u003cpath d=\"M9 1V3H15V1H17V3H21C21.5523 3 22 3.44772 22 4V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3H7V1H9ZM20 11H4V19H20V11ZM7 5H4V9H20V5H17V7H15V5H9V7H7V5Z\">\u003c/path>","weekend":"\u003cpath d=\"M9 1V3H15V1H17V3H21C21.5523 3 22 3.44772 22 4V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3H7V1H9ZM20 11H4V19H20V11ZM8 13V15H6V13H8ZM13 13V15H11V13H13ZM18 13V15H16V13H18ZM7 5H4V9H20V5H17V7H15V5H9V7H7V5Z\">\u003c/path>","detail":"\u003cpath d=\"M20 22H4C3.44772 22 3 21.5523 3 21V3C3 2.44772 3.44772 2 4 2H20C20.5523 2 21 2.44772 21 3V21C21 21.5523 20.5523 22 20 22ZM19 20V4H5V20H19ZM8 7H16V9H8V7ZM8 11H16V13H8V11ZM8 15H13V17H8V15Z\">\u003c/path>","external":"\u003cpath d=\"M10 6V8H5V19H16V14H18V20C18 20.5523 17.5523 21 17 21H4C3.44772 21 3 20.5523 3 20V7C3 6.44772 3.44772 6 4 6H10ZM21 3V11H19L18.9999 6.413L11.2071 14.2071L9.79289 12.7929L17.5849 5H13V3H21Z\">\u003c/path>","tag":"\u003cpath d=\"M10.9042 2.10025L20.8037 3.51446L22.2179 13.414L13.0255 22.6063C12.635 22.9969 12.0019 22.9969 11.6113 22.6063L1.71184 12.7069C1.32131 12.3163 1.32131 11.6832 1.71184 11.2926L10.9042 2.10025ZM11.6113 4.22157L3.83316 11.9997L12.3184 20.485L20.0966 12.7069L19.036 5.28223L11.6113 4.22157ZM13.7327 10.5855C12.9516 9.80448 12.9516 8.53815 13.7327 7.7571C14.5137 6.97606 15.78 6.97606 16.5611 7.7571C17.3421 8.53815 17.3421 9.80448 16.5611 10.5855C15.78 11.3666 14.5137 11.3666 13.7327 10.5855Z\">\u003c/path>","flag":"\u003cpath d=\"M12.382 3C12.7607 3 13.107 3.214 13.2764 3.55279L14 5H20C20.5523 5 21 5.44772 21 6V17C21 17.5523 20.5523 18 20 18H13.618C13.2393 18 12.893 17.786 12.7236 17.4472L12 16H5V22H3V3H12.382ZM11.7639 5H5V14H13.2361L14.2361 16H19V7H12.7639L11.7639 5Z\">\u003c/path>","status":"\u003cpath d=\"M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20ZM12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12C15 13.6569 13.6569 15 12 15Z\">\u003c/path>","card":"\u003cpath d=\"M17 2H20C20.5523 2 21 2.44772 21 3V21C21 21.5523 20.5523 22 20 22H4C3.44772 22 3 21.5523 3 21V3C3 2.44772 3.44772 2 4 2H7V0H9V2H15V0H17V2ZM17 4V6H15V4H9V6H7V4H5V20H19V4H17ZM7 8H17V10H7V8ZM7 12H17V14H7V12Z\">\u003c/path>","item":"\u003cpath d=\"M5.7646 7.99992L5.46944 7.26937C5.26255 6.75731 5.50995 6.17447 6.02202 5.96758L15.2939 2.22152C15.8059 2.01463 16.3888 2.26203 16.5956 2.7741L22.2147 16.6819C22.4216 17.1939 22.1742 17.7768 21.6622 17.9836L12.3903 21.7297C11.8783 21.9366 11.2954 21.6892 11.0885 21.1771L11.0002 20.9585V20.9999H7.00021C6.44792 20.9999 6.00021 20.5522 6.00021 19.9999V19.7303L2.65056 18.3769C2.13849 18.17 1.89109 17.5872 2.09798 17.0751L5.7646 7.99992ZM8.00021 18.9999H10.2089L8.00021 13.5332V18.9999ZM6.00021 12.7557L4.32696 16.8972L6.00021 17.6084V12.7557ZM7.69842 7.44735L12.5683 19.5007L19.9858 16.5039L15.1159 4.45049L7.69842 7.44735ZM10.6766 9.47968C10.1645 9.68657 9.5817 9.43918 9.37481 8.92711C9.16792 8.41504 9.41532 7.83221 9.92739 7.62532C10.4395 7.41843 11.0223 7.66582 11.2292 8.17789C11.4361 8.68996 11.1887 9.27279 10.6766 9.47968Z\">\u003c/path>","grid":"\u003cpath d=\"M21 3C21.5523 3 22 3.44772 22 4V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3H21ZM11 13H4V19H11V13ZM20 13H13V19H20V13ZM11 5H4V11H11V5ZM20 5H13V11H20V5Z\">\u003c/path>","frame":"\u003cpath d=\"M20.0833 15.1999L21.2854 15.9212C21.5221 16.0633 21.5989 16.3704 21.4569 16.6072C21.4146 16.6776 21.3557 16.7365 21.2854 16.7787L12.5144 22.0412C12.1977 22.2313 11.8021 22.2313 11.4854 22.0412L2.71451 16.7787C2.47772 16.6366 2.40093 16.3295 2.54301 16.0927C2.58523 16.0223 2.64413 15.9634 2.71451 15.9212L3.9166 15.1999L11.9999 20.0499L20.0833 15.1999ZM20.0833 10.4999L21.2854 11.2212C21.5221 11.3633 21.5989 11.6704 21.4569 11.9072C21.4146 11.9776 21.3557 12.0365 21.2854 12.0787L11.9999 17.6499L2.71451 12.0787C2.47772 11.9366 2.40093 11.6295 2.54301 11.3927C2.58523 11.3223 2.64413 11.2634 2.71451 11.2212L3.9166 10.4999L11.9999 15.3499L20.0833 10.4999ZM12.5144 1.30864L21.2854 6.5712C21.5221 6.71327 21.5989 7.0204 21.4569 7.25719C21.4146 7.32757 21.3557 7.38647 21.2854 7.42869L11.9999 12.9999L2.71451 7.42869C2.47772 7.28662 2.40093 6.97949 2.54301 6.7427C2.58523 6.67232 2.64413 6.61343 2.71451 6.5712L11.4854 1.30864C11.8021 1.11864 12.1977 1.11864 12.5144 1.30864ZM11.9999 3.33233L5.88723 6.99995L11.9999 10.6676L18.1126 6.99995L11.9999 3.33233Z\">\u003c/path>","filter":"\u003cpath d=\"M10 18H14V16H10V18ZM3 6V8H21V6H3ZM6 13H18V11H6V13Z\">\u003c/path>","more":"\u003cpath d=\"M4.5 10.5C3.675 10.5 3 11.175 3 12C3 12.825 3.675 13.5 4.5 13.5C5.325 13.5 6 12.825 6 12C6 11.175 5.325 10.5 4.5 10.5ZM19.5 10.5C18.675 10.5 18 11.175 18 12C18 12.825 18.675 13.5 19.5 13.5C20.325 13.5 21 12.825 21 12C21 11.175 20.325 10.5 19.5 10.5ZM12 10.5C11.175 10.5 10.5 11.175 10.5 12C10.5 12.825 11.175 13.5 12 13.5C12.825 13.5 13.5 12.825 13.5 12C13.5 11.175 12.825 10.5 12 10.5Z\">\u003c/path>","table":"\u003cpath d=\"M4 8H20V5H4V8ZM14 19V10H10V19H14ZM16 19H20V10H16V19ZM8 19V10H4V19H8ZM3 3H21C21.5523 3 22 3.44772 22 4V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3Z\">\u003c/path>","gantt":"\u003cpath d=\"M12 3V5H3V3H12ZM16 19V21H3V19H16ZM22 11V13H3V11H22Z\">\u003c/path>","auto":"\u003cpath d=\"M12 21.9967C6.47715 21.9967 2 17.5196 2 11.9967C2 6.47386 6.47715 1.9967 12 1.9967C17.5228 1.9967 22 6.47386 22 11.9967C22 17.5196 17.5228 21.9967 12 21.9967ZM12 19.9967C16.4183 19.9967 20 16.415 20 11.9967C20 7.57843 16.4183 3.9967 12 3.9967C7.58172 3.9967 4 7.57843 4 11.9967C4 16.415 7.58172 19.9967 12 19.9967ZM7.00035 15.316C9.07995 15.1646 11.117 14.2939 12.7071 12.7038C14.2972 11.1137 15.1679 9.07666 15.3193 6.99706C15.6454 7.21408 15.955 7.46642 16.2426 7.75406C18.5858 10.0972 18.5858 13.8962 16.2426 16.2393C13.8995 18.5825 10.1005 18.5825 7.75736 16.2393C7.46971 15.9517 7.21738 15.6421 7.00035 15.316Z\">\u003c/path>","layoutStack":"\u003cpath d=\"M22 20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3H21C21.5523 3 22 3.44772 22 4V20ZM11 15H4V19H11V15ZM20 11H13V19H20V11ZM11 5H4V13H11V5ZM20 5H13V9H20V5Z\">\u003c/path>","collapse":"\u003cpath d=\"M11.9995 13.4995 16.9492 18.4493 15.535 19.8635 12.9995 17.3279 12.9995 22.9995H10.9995L10.9995 17.3279 8.46643 19.861 7.05222 18.4468 11.9995 13.4995ZM10.9995.999512 10.9995 6.67035 8.46448 4.13535 7.05026 5.54956 12 10.4995 16.9497 5.54977 15.5355 4.13555 12.9995 6.67157V.999512L10.9995.999512Z\">\u003c/path>","expand":"\u003cpath d=\"M11.9995 0.499512L16.9492 5.44926L15.535 6.86347L12.9995 4.32794V9.99951H10.9995L10.9995 4.32794L8.46643 6.86099L7.05222 5.44678L11.9995 0.499512ZM10.9995 13.9995L10.9995 19.6704L8.46448 17.1353L7.05026 18.5496L12 23.4995L16.9497 18.5498L15.5355 17.1356L12.9995 19.6716V13.9995H10.9995Z\">\u003c/path>","pin":"\u003cpath d=\"M13.8273 1.69L22.3126 10.1753L20.8984 11.5895L20.1913 10.8824L15.9486 15.125L15.2415 18.6606L13.8273 20.0748L9.58466 15.8321L4.63492 20.7819L3.2207 19.3677L8.17045 14.4179L3.92781 10.1753L5.34202 8.76107L8.87756 8.05396L13.1202 3.81132L12.4131 3.10422L13.8273 1.69ZM14.5344 5.22554L9.86358 9.89637L7.0417 10.4607L13.5418 16.9609L14.1062 14.139L18.7771 9.46818L14.5344 5.22554Z\">\u003c/path>","focus":"\u003cpath d=\"M13 1L13.001 4.06201C16.6192 4.51365 19.4869 7.38163 19.9381 11L23 11V13L19.938 13.001C19.4864 16.6189 16.6189 19.4864 13.001 19.938L13 23H11L11 19.9381C7.38163 19.4869 4.51365 16.6192 4.06201 13.001L1 13V11L4.06189 11C4.51312 7.38129 7.38129 4.51312 11 4.06189L11 1H13ZM12 6C8.68629 6 6 8.68629 6 12C6 15.3137 8.68629 18 12 18C15.3137 18 18 15.3137 18 12C18 8.68629 15.3137 6 12 6ZM12 10C13.1046 10 14 10.8954 14 12C14 13.1046 13.1046 14 12 14C10.8954 14 10 13.1046 10 12C10 10.8954 10.8954 10 12 10Z\">\u003c/path>","restore":"\u003cpath d=\"M5.82843 6.99955L8.36396 9.53509L6.94975 10.9493L2 5.99955L6.94975 1.0498L8.36396 2.46402L5.82843 4.99955H13C17.4183 4.99955 21 8.58127 21 12.9996C21 17.4178 17.4183 20.9996 13 20.9996H4V18.9996H13C16.3137 18.9996 19 16.3133 19 12.9996C19 9.68584 16.3137 6.99955 13 6.99955H5.82843Z\">\u003c/path>","flag-fill":"\u003cpath d=\"M3 3H12.382C12.7607 3 13.107 3.214 13.2764 3.55279L14 5H20C20.5523 5 21 5.44772 21 6V17C21 17.5523 20.5523 18 20 18H13.618C13.2393 18 12.893 17.786 12.7236 17.4472L12 16H5V22H3V3Z\">\u003c/path>","question-line":"\u003cpath d=\"M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20ZM11 15H13V17H11V15ZM13 13.3551V14H11V12.5C11 11.9477 11.4477 11.5 12 11.5C12.8284 11.5 13.5 10.8284 13.5 10C13.5 9.17157 12.8284 8.5 12 8.5C11.2723 8.5 10.6656 9.01823 10.5288 9.70577L8.56731 9.31346C8.88637 7.70919 10.302 6.5 12 6.5C13.933 6.5 15.5 8.067 15.5 10C15.5 11.5855 14.4457 12.9248 13 13.3551Z\">\u003c/path>","error-warning-line":"\u003cpath d=\"M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20ZM11 15H13V17H11V15ZM11 7H13V13H11V7Z\">\u003c/path>","information-line":"\u003cpath d=\"M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20ZM11 7H13V9H11V7ZM11 11H13V17H11V11Z\">\u003c/path>","progress25":"\u003cpath d=\"M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12 12V6C15.3137 6 18 8.68629 18 12H12Z\">\u003c/path>","progress50":"\u003cpath d=\"M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM18 12C18 15.3137 15.3137 18 12 18V6C15.3137 6 18 8.68629 18 12Z\">\u003c/path>","progress75":"\u003cpath d=\"M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM18 12C18 15.3137 15.3137 18 12 18C8.68629 18 6 15.3137 6 12H12V6C15.3137 6 18 8.68629 18 12Z\">\u003c/path>","progress100":"\u003cpath d=\"M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18Z\">\u003c/path>","mail-line":"\u003cpath d=\"M3 3H21C21.5523 3 22 3.44772 22 4V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3ZM20 7.23792L12.0718 14.338L4 7.21594V19H20V7.23792ZM4.51146 5L12.0619 11.662L19.501 5H4.51146Z\">\u003c/path>","attachment-line":"\u003cpath d=\"M14 13.5V8C14 5.79086 12.2091 4 10 4C7.79086 4 6 5.79086 6 8V13.5C6 17.0899 8.91015 20 12.5 20C16.0899 20 19 17.0899 19 13.5V4H21V13.5C21 18.1944 17.1944 22 12.5 22C7.80558 22 4 18.1944 4 13.5V8C4 4.68629 6.68629 2 10 2C13.3137 2 16 4.68629 16 8V13.5C16 15.433 14.433 17 12.5 17C10.567 17 9 15.433 9 13.5V8H11V13.5C11 14.3284 11.6716 15 12.5 15C13.3284 15 14 14.3284 14 13.5Z\">\u003c/path>","archive-line":"\u003cpath d=\"M3 10H2V4.00293C2 3.44903 2.45531 3 2.9918 3H21.0082C21.556 3 22 3.43788 22 4.00293V10H21V20.0015C21 20.553 20.5551 21 20.0066 21H3.9934C3.44476 21 3 20.5525 3 20.0015V10ZM19 10H5V19H19V10ZM4 5V8H20V5H4ZM9 12H15V14H9V12Z\">\u003c/path>","bookmark-fill":"\u003cpath d=\"M5 2H19C19.5523 2 20 2.44772 20 3V22.1433C20 22.4194 19.7761 22.6434 19.5 22.6434C19.4061 22.6434 19.314 22.6168 19.2344 22.5669L12 18.0313L4.76559 22.5669C4.53163 22.7136 4.22306 22.6429 4.07637 22.4089C4.02647 22.3293 4 22.2373 4 22.1433V3C4 2.44772 4.44772 2 5 2Z\">\u003c/path>","calendar-event-fill":"\u003cpath d=\"M17 3H21C21.5523 3 22 3.44772 22 4V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3H7V1H9V3H15V1H17V3ZM4 9V19H20V9H4ZM6 13H11V17H6V13Z\">\u003c/path>","global-line":"\u003cpath d=\"M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM9.71002 19.6674C8.74743 17.6259 8.15732 15.3742 8.02731 13H4.06189C4.458 16.1765 6.71639 18.7747 9.71002 19.6674ZM10.0307 13C10.1811 15.4388 10.8778 17.7297 12 19.752C13.1222 17.7297 13.8189 15.4388 13.9693 13H10.0307ZM19.9381 13H15.9727C15.8427 15.3742 15.2526 17.6259 14.29 19.6674C17.2836 18.7747 19.542 16.1765 19.9381 13ZM4.06189 11H8.02731C8.15732 8.62577 8.74743 6.37407 9.71002 4.33256C6.71639 5.22533 4.458 7.8235 4.06189 11ZM10.0307 11H13.9693C13.8189 8.56122 13.1222 6.27025 12 4.24799C10.8778 6.27025 10.1811 8.56122 10.0307 11ZM14.29 4.33256C15.2526 6.37407 15.8427 8.62577 15.9727 11H19.9381C19.542 7.8235 17.2836 5.22533 14.29 4.33256Z\">\u003c/path>","reply-line":"\u003cpath d=\"M11 20L1 12L11 4V9C16.5228 9 21 13.4772 21 19C21 19.2727 20.9891 19.5428 20.9677 19.81C19.5055 17.0364 16.6381 15.119 13.313 15.0053L13 15H10.9999L11 20ZM8.99986 13H10.9999L13.0341 13.0003L13.3814 13.0065C14.6657 13.0504 15.9053 13.3165 17.0568 13.7734C15.5898 12.0749 13.4204 11 11 11H9V8.16125L4.20156 12L8.99992 15.8387L8.99986 13Z\">\u003c/path>","links-fill":"\u003cpath d=\"M13.0607 8.11097L14.4749 9.52518C17.2086 12.2589 17.2086 16.691 14.4749 19.4247L14.1214 19.7782C11.3877 22.5119 6.95555 22.5119 4.22188 19.7782C1.48821 17.0446 1.48821 12.6124 4.22188 9.87874L5.6361 11.293C3.68348 13.2456 3.68348 16.4114 5.6361 18.364C7.58872 20.3166 10.7545 20.3166 12.7072 18.364L13.0607 18.0105C15.0133 16.0578 15.0133 12.892 13.0607 10.9394L11.6465 9.52518L13.0607 8.11097ZM19.7782 14.1214L18.364 12.7072C20.3166 10.7545 20.3166 7.58872 18.364 5.6361C16.4114 3.68348 13.2456 3.68348 11.293 5.6361L10.9394 5.98965C8.98678 7.94227 8.98678 11.1081 10.9394 13.0607L12.3536 14.4749L10.9394 15.8891L9.52518 14.4749C6.79151 11.7413 6.79151 7.30911 9.52518 4.57544L9.87874 4.22188C12.6124 1.48821 17.0446 1.48821 19.7782 4.22188C22.5119 6.95555 22.5119 11.3877 19.7782 14.1214Z\">\u003c/path>","stack-fill":"\u003cpath d=\"M20.0833 10.4999L21.2854 11.2212C21.5221 11.3633 21.5989 11.6704 21.4569 11.9072C21.4146 11.9776 21.3557 12.0365 21.2854 12.0787L11.9999 17.6499L2.71451 12.0787C2.47772 11.9366 2.40093 11.6295 2.54301 11.3927C2.58523 11.3223 2.64413 11.2634 2.71451 11.2212L3.9166 10.4999L11.9999 15.3499L20.0833 10.4999ZM20.0833 15.1999L21.2854 15.9212C21.5221 16.0633 21.5989 16.3704 21.4569 16.6072C21.4146 16.6776 21.3557 16.7365 21.2854 16.7787L12.5144 22.0412C12.1977 22.2313 11.8021 22.2313 11.4854 22.0412L2.71451 16.7787C2.47772 16.6366 2.40093 16.3295 2.54301 16.0927C2.58523 16.0223 2.64413 15.9634 2.71451 15.9212L3.9166 15.1999L11.9999 20.0499L20.0833 15.1999ZM12.5144 1.30864L21.2854 6.5712C21.5221 6.71327 21.5989 7.0204 21.4569 7.25719C21.4146 7.32757 21.3557 7.38647 21.2854 7.42869L11.9999 12.9999L2.71451 7.42869C2.47772 7.28662 2.40093 6.97949 2.54301 6.7427C2.58523 6.67232 2.64413 6.61343 2.71451 6.5712L11.4854 1.30864C11.8021 1.11864 12.1977 1.11864 12.5144 1.30864Z\">\u003c/path>","feedback-line":"\u003cpath d=\"M6.45455 19L2 22.5V4C2 3.44772 2.44772 3 3 3H21C21.5523 3 22 3.44772 22 4V18C22 18.5523 21.5523 19 21 19H6.45455ZM4 18.3851L5.76282 17H20V5H4V18.3851ZM11 13H13V15H11V13ZM11 7H13V12H11V7Z\">\u003c/path>","chat-4-line":"\u003cpath d=\"M5.76282 17H20V5H4V18.3851L5.76282 17ZM6.45455 19L2 22.5V4C2 3.44772 2.44772 3 3 3H21C21.5523 3 22 3.44772 22 4V18C22 18.5523 21.5523 19 21 19H6.45455Z\">\u003c/path>","pencil-line":"\u003cpath d=\"M15.7279 9.57627L14.3137 8.16206L5 17.4758V18.89H6.41421L15.7279 9.57627ZM17.1421 8.16206L18.5563 6.74785L17.1421 5.33363L15.7279 6.74785L17.1421 8.16206ZM7.24264 20.89H3V16.6473L16.435 3.21231C16.8256 2.82179 17.4587 2.82179 17.8492 3.21231L20.6777 6.04074C21.0682 6.43126 21.0682 7.06443 20.6777 7.45495L7.24264 20.89Z\">\u003c/path>","tools-line":"\u003cpath d=\"M5.32943 3.27158C6.56252 2.8332 7.9923 3.10749 8.97927 4.09446C10.1002 5.21537 10.3019 6.90741 9.5843 8.23385L20.293 18.9437L18.8788 20.3579L8.16982 9.64875C6.84325 10.3669 5.15069 10.1654 4.02952 9.04421C3.04227 8.05696 2.7681 6.62665 3.20701 5.39332L5.44373 7.63C6.02952 8.21578 6.97927 8.21578 7.56505 7.63C8.15084 7.04421 8.15084 6.09446 7.56505 5.50868L5.32943 3.27158ZM15.6968 5.15512L18.8788 3.38736L20.293 4.80157L18.5252 7.98355L16.7574 8.3371L14.6361 10.4584L13.2219 9.04421L15.3432 6.92289L15.6968 5.15512ZM8.97927 13.2868L10.3935 14.7011L5.09018 20.0044C4.69966 20.3949 4.06649 20.3949 3.67597 20.0044C3.31334 19.6417 3.28744 19.0699 3.59826 18.6774L3.67597 18.5902L8.97927 13.2868Z\">\u003c/path>","bug-line":"\u003cpath d=\"M13 19.9C15.2822 19.4367 17 17.419 17 15V12C17 11.299 16.8564 10.6219 16.5846 10H7.41538C7.14358 10.6219 7 11.299 7 12V15C7 17.419 8.71776 19.4367 11 19.9V14H13V19.9ZM5.5358 17.6907C5.19061 16.8623 5 15.9534 5 15H2V13H5V12C5 11.3573 5.08661 10.7348 5.2488 10.1436L3.0359 8.86602L4.0359 7.13397L6.05636 8.30049C6.11995 8.19854 6.18609 8.09835 6.25469 8H17.7453C17.8139 8.09835 17.88 8.19854 17.9436 8.30049L19.9641 7.13397L20.9641 8.86602L18.7512 10.1436C18.9134 10.7348 19 11.3573 19 12V13H22V15H19C19 15.9534 18.8094 16.8623 18.4642 17.6907L20.9641 19.134L19.9641 20.866L17.4383 19.4077C16.1549 20.9893 14.1955 22 12 22C9.80453 22 7.84512 20.9893 6.56171 19.4077L4.0359 20.866L3.0359 19.134L5.5358 17.6907ZM8 6C8 3.79086 9.79086 2 12 2C14.2091 2 16 3.79086 16 6H8Z\">\u003c/path>","puzzle-2-line":"\u003cpath d=\"M7 5C7 2.79086 8.79086 1 11 1C13.2091 1 15 2.79086 15 5H20C20.5523 5 21 5.44772 21 6V10.1707C21 10.4953 20.8424 10.7997 20.5774 10.9872C20.3123 11.1746 19.9728 11.2217 19.6668 11.1135C19.4595 11.0403 19.2355 11 19 11C17.8954 11 17 11.8954 17 13C17 14.1046 17.8954 15 19 15C19.2355 15 19.4595 14.9597 19.6668 14.8865C19.9728 14.7783 20.3123 14.8254 20.5774 15.0128C20.8424 15.2003 21 15.5047 21 15.8293V20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V6C3 5.44772 3.44772 5 4 5H7ZM11 3C9.89543 3 9 3.89543 9 5C9 5.23554 9.0403 5.45952 9.11355 5.66675C9.22172 5.97282 9.17461 6.31235 8.98718 6.57739C8.79974 6.84243 8.49532 7 8.17071 7H5V19H19V17C16.7909 17 15 15.2091 15 13C15 10.7909 16.7909 9 19 9V7H13.8293C13.5047 7 13.2003 6.84243 13.0128 6.57739C12.8254 6.31235 12.7783 5.97282 12.8865 5.66675C12.9597 5.45952 13 5.23555 13 5C13 3.89543 12.1046 3 11 3Z\">\u003c/path>","phone-line":"\u003cpath d=\"M9.36556 10.6821C10.302 12.3288 11.6712 13.698 13.3179 14.6344L14.2024 13.3961C14.4965 12.9845 15.0516 12.8573 15.4956 13.0998C16.9024 13.8683 18.4571 14.3353 20.0789 14.4637C20.599 14.5049 21 14.9389 21 15.4606V19.9234C21 20.4361 20.6122 20.8657 20.1022 20.9181C19.5723 20.9726 19.0377 21 18.5 21C9.93959 21 3 14.0604 3 5.5C3 4.96227 3.02742 4.42771 3.08189 3.89776C3.1343 3.38775 3.56394 3 4.07665 3H8.53942C9.0611 3 9.49513 3.40104 9.5363 3.92109C9.66467 5.54288 10.1317 7.09764 10.9002 8.50444C11.1427 8.9484 11.0155 9.50354 10.6039 9.79757L9.36556 10.6821ZM6.84425 10.0252L8.7442 8.66809C8.20547 7.50514 7.83628 6.27183 7.64727 5H5.00907C5.00303 5.16632 5 5.333 5 5.5C5 12.9558 11.0442 19 18.5 19C18.667 19 18.8337 18.997 19 18.9909V16.3527C17.7282 16.1637 16.4949 15.7945 15.3319 15.2558L13.9748 17.1558C13.4258 16.9425 12.8956 16.6915 12.3874 16.4061L12.3293 16.373C10.3697 15.2587 8.74134 13.6303 7.627 11.6707L7.59394 11.6126C7.30849 11.1044 7.05754 10.5742 6.84425 10.0252Z\">\u003c/path>","save-line":"\u003cpath d=\"M7 19V13H17V19H19V7.82843L16.1716 5H5V19H7ZM4 3H17L21 7V20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V4C3 3.44772 3.44772 3 4 3ZM9 15V19H15V15H9Z\">\u003c/path>","file-line":"\u003cpath d=\"M9 2.00318V2H19.9978C20.5513 2 21 2.45531 21 2.9918V21.0082C21 21.556 20.5551 22 20.0066 22H3.9934C3.44476 22 3 21.5501 3 20.9932V8L9 2.00318ZM5.82918 8H9V4.83086L5.82918 8ZM11 4V9C11 9.55228 10.5523 10 10 10H5V20H19V4H11Z\">\u003c/path>","sticky-note-line":"\u003cpath d=\"M21 15L15 20.996L4.00221 21C3.4487 21 3 20.5551 3 20.0066V3.9934C3 3.44476 3.44495 3 3.9934 3H20.0066C20.5552 3 21 3.45576 21 4.00247V15ZM19 5H5V19H13V14C13 13.4872 13.386 13.0645 13.8834 13.0067L14 13L19 12.999V5ZM18.171 14.999L15 15V18.169L18.171 14.999Z\">\u003c/path>","folder-2-line":"\u003cpath d=\"M12.4142 5H21C21.5523 5 22 5.44772 22 6V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3H10.4142L12.4142 5ZM20 11H4V19H20V11ZM20 9V7H11.5858L9.58579 5H4V9H20Z\">\u003c/path>","pushpin-line":"\u003cpath d=\"M13.8273 1.69L22.3126 10.1753L20.8984 11.5895L20.1913 10.8824L15.9486 15.125L15.2415 18.6606L13.8273 20.0748L9.58466 15.8321L4.63492 20.7819L3.2207 19.3677L8.17045 14.4179L3.92781 10.1753L5.34202 8.76107L8.87756 8.05396L13.1202 3.81132L12.4131 3.10422L13.8273 1.69ZM14.5344 5.22554L9.86358 9.89637L7.0417 10.4607L13.5418 16.9609L14.1062 14.139L18.7771 9.46818L14.5344 5.22554Z\">\u003c/path>"},"boards":[{"title":"Common","rows":[[{"title":"Product","color":"#f59e0b","span":1,"markers":[],"checks":false,"kind":"cards","count":3,"parts":[{"title":null,"isDone":false,"collapsed":false,"status":null,"cards":[{"text":"B2C: Doplnit migracne portfolio","done":false,"tint":"none","status":{"label":"WiP","color":"#3B82F6"},"start":"2026-09-16","due":"2026-09-26","priority":1,"markers":[],"items":[]},{"text":"B2C: Pripravit migracnu strukturu pre sluzby","done":false,"tint":"none","status":{"label":"ToDo","color":"#64748B"},"start":"2026-09-26","due":"2026-09-30","priority":1,"markers":[],"items":[]},{"text":"B2B:  Product Catalog","done":false,"tint":"none","status":{"label":"WiP","color":"#3B82F6"},"start":null,"due":null,"priority":1,"markers":[],"items":[]}]}]},{"title":"Service","color":"#10b981","span":1,"markers":[],"checks":false,"kind":"cards","count":4,"parts":[{"title":null,"isDone":false,"collapsed":false,"status":null,"cards":[{"text":"Deaktivacia SSD","done":false,"tint":"none","status":{"label":"ToDo","color":"#64748B"},"start":"2026-09-21","due":"2026-09-22","priority":1,"markers":[],"items":[]},{"text":"Aktivacia VZSD","done":false,"tint":"none","status":{"label":"ToDo","color":"#64748B"},"start":"2026-09-22","due":"2026-10-09","priority":1,"markers":[],"items":[]},{"text":"Deaktivacia VZSD","done":false,"tint":"none","status":{"label":"ToDo","color":"#64748B"},"start":null,"due":null,"priority":2,"markers":[],"items":[]},{"text":"VZSD: Nakreslit Procesy scenarov VZSD","done":false,"tint":"none","status":{"label":"ToDo","color":"#64748B"},"start":"2026-09-21","due":"2026-09-28","priority":1,"markers":[],"items":[]}]}]},{"title":"Availability","color":"#10b981","span":1,"markers":[],"checks":false,"kind":"cards","count":3,"parts":[{"title":null,"isDone":false,"collapsed":false,"status":null,"cards":[{"text":"Dokoncit internu dostupnost","done":false,"tint":"none","status":null,"start":"2026-09-21","due":"2026-09-30","priority":1,"markers":[],"items":[]},{"text":"SSD Dostupnost","done":false,"tint":"none","status":null,"start":null,"due":null,"priority":2,"markers":[],"items":[]},{"text":"VZSD Dostupnost","done":false,"tint":"none","status":null,"start":null,"due":null,"priority":2,"markers":[],"items":[]}]}]},{"title":"Marek Chovanec","color":"#ef4444","span":1,"markers":[],"checks":false,"kind":"cards","count":2,"parts":[{"title":null,"isDone":false,"collapsed":false,"status":null,"cards":[{"text":"Q2 PI Objectives: Poschvalovat s BO","done":false,"tint":"none","status":null,"start":null,"due":"2026-09-14","priority":4,"markers":[{"icon":"calendar-event-fill","color":"#3B82F6","label":"Udalosť"}],"items":[{"text":"slovanet1.sharepoint.com/:x:/s/ISS/IQA6oID2mAkESpzEzhr-RupYARMYyl-FqGYqn_ghYKft7Sw","url":"https://slovanet1.sharepoint.com/:x:/s/ISS/IQA6oID2mAkESpzEzhr-RupYARMYyl-FqGYqn_ghYKft7Sw?e=FQ6RbM&nav=MTVfezMzNzNBQzE1LTI4NjUtNTY0MC04QkQyLTQ2MTY2NkYyQzYyNH0","done":false,"status":null,"start":null,"due":null}]},{"text":"40 ticketov je nepriradených na BOs a priradené na ľudí z tímu miesto BOs.","done":false,"tint":"none","status":null,"start":null,"due":"2026-09-10","priority":4,"markers":[{"icon":"calendar-event-fill","color":"#3B82F6","label":"Udalosť"}],"items":[{"text":"kordy.app/p/bFO2U_syM_UQluRT","url":"https://kordy.app/p/bFO2U_syM_UQluRT","done":false,"status":null,"start":null,"due":null},{"text":"heslo \"iss2026\"","url":null,"done":false,"status":null,"start":null,"due":null}]}]}]}],[{"title":"Order","color":"#f59e0b","span":1,"markers":[],"checks":false,"kind":"cards","count":2,"parts":[{"title":null,"isDone":false,"collapsed":false,"status":null,"cards":[{"text":"Dokoncit a dodohodnut definiciu zmenovej obj.","done":false,"tint":"none","status":{"label":"WiP","color":"#3B82F6"},"start":"2026-09-01","due":"2026-09-25","priority":1,"markers":[],"items":[]}]},{"title":"Done","isDone":false,"collapsed":true,"status":{"label":"Done","color":"#16A34A"},"cards":[{"text":"Doriesit spravne zqaradenie atributov do product eics pre Mailbox","done":false,"tint":"none","status":{"label":"Done","color":"#16A34A"},"start":null,"due":null,"priority":null,"markers":[{"icon":"mail-line","color":"#0EA5E9","label":"E-mail"}],"items":[]}]}]},{"title":"WFM","color":"#84cc16","span":1,"markers":[],"checks":false,"kind":"cards","count":6,"parts":[{"title":null,"isDone":false,"collapsed":false,"status":null,"cards":[{"text":"SSD: Doplnit logovanie do skriptov SSD","done":false,"tint":"none","status":{"label":"ToDo","color":"#64748B"},"start":null,"due":null,"priority":3,"markers":[],"items":[]},{"text":"SSD: Doplnit osetrenie API Volani do skriptov","done":false,"tint":"none","status":{"label":"ToDo","color":"#64748B"},"start":null,"due":null,"priority":3,"markers":[],"items":[]}]},{"title":"Done","isDone":false,"collapsed":true,"status":{"label":"Done","color":"#16A34A"},"cards":[{"text":"Odmeny: Odoslanie udajov dol postprocessingu","done":false,"tint":"none","status":{"label":"Done","color":"#16A34A"},"start":null,"due":null,"priority":1,"markers":[{"icon":"error-warning-line","color":"#EF4444","label":"Výkričník"}],"items":[]},{"text":"Common: Vymemna portu","done":false,"tint":"none","status":{"label":"Done","color":"#16A34A"},"start":null,"due":null,"priority":1,"markers":[],"items":[]},{"text":"Dokoncit spravne nastavenie cenovych inventory poloziek","done":false,"tint":"none","status":{"label":"Done","color":"#16A34A"},"start":null,"due":null,"priority":2,"markers":[],"items":[]},{"text":"Common: Vymena zariadenia","done":false,"tint":"none","status":{"label":"Done","color":"#16A34A"},"start":null,"due":null,"priority":1,"markers":[],"items":[]}]}]},{"title":"NW Inventory","color":"#8b5cf6","span":1,"markers":[],"checks":false,"kind":"cards","count":1,"parts":[{"title":null,"isDone":false,"collapsed":false,"status":null,"cards":[{"text":"Skripty na migraciu z kitany do sluzieb","done":false,"tint":"none","status":null,"start":null,"due":null,"priority":4,"markers":[],"items":[]}]}]},{"title":"Reporting","color":"#ec4899","span":1,"markers":[],"checks":false,"kind":"cards","count":1,"parts":[{"title":null,"isDone":false,"collapsed":false,"status":null,"cards":[{"text":"Spravit navrh integracie reportingu do SAP BW","done":false,"tint":"none","status":null,"start":null,"due":null,"priority":3,"markers":[],"items":[]}]}]}],[{"title":"Billing","color":"#a855f7","span":1,"markers":[],"checks":false,"kind":"cards","count":3,"parts":[{"title":null,"isDone":false,"collapsed":true,"status":null,"cards":[{"text":"Billing Subproces","done":false,"tint":"none","status":{"label":"ToDo","color":"#64748B"},"start":null,"due":null,"priority":null,"markers":[],"items":[]}]},{"title":"Done","isDone":false,"collapsed":true,"status":{"label":"Done","color":"#16A34A"},"cards":[{"text":"Implementovat znaky DPH","done":false,"tint":"none","status":{"label":"Done","color":"#16A34A"},"start":null,"due":"2026-09-13","priority":1,"markers":[],"items":[]},{"text":"Implementovat predakontacie","done":false,"tint":"none","status":{"label":"Done","color":"#16A34A"},"start":"2026-09-04","due":"2026-09-09","priority":1,"markers":[{"icon":"error-warning-line","color":"#EF4444","label":"Výkričník"}],"items":[]}]}]},null,{"title":"Resource","color":"#f97316","span":1,"markers":[],"checks":false,"kind":"cards","count":1,"parts":[{"title":null,"isDone":false,"collapsed":false,"status":null,"cards":[{"text":"Doanalyzovat a implementovat Projekt","done":false,"tint":"none","status":{"label":"WiP","color":"#3B82F6"},"start":null,"due":null,"priority":2,"markers":[],"items":[]}]}]},{"title":"Ticketing","color":"#ec4899","span":1,"markers":[],"checks":false,"kind":"cards","count":1,"parts":[{"title":null,"isDone":false,"collapsed":false,"status":null,"cards":[{"text":"Dekompozicia pre sietovy incident","done":false,"tint":"none","status":{"label":"ToDo","color":"#64748B"},"start":null,"due":null,"priority":3,"markers":[],"items":[]}]}]}],[{"title":"Nová karta","color":"#64748b","span":1,"markers":[],"checks":false,"kind":"cards","count":0,"parts":[{"title":"Done","isDone":false,"collapsed":false,"status":{"label":"Done","color":"#16A34A"},"cards":[]}]}]]}]}</script>
+<script>'use strict';
+
+/* =====================================================================
+   Prehliadač zdieľanej nástenky.
+
+   Beží mimo rozšírenia: v obyčajnom prehliadači, z jediného HTML súboru,
+   do ktorého js/share.js zapiekol dáta, štýl aj tento skript. Kreslí tie
+   isté triedy ako samotná aplikácia, takže vyzerá rovnako – len sa nedá
+   nič meniť a nič sa nikam neukladá. Interaktívne je iba zbaľovanie sekcií
+   a prepínanie nástenok.
+
+   Dátumy sa počítajú tu, nie pri zdieľaní: štítok „Dnes“ by v súbore
+   zostal navždy dnešný. Ostatné odvodené veci (stavy, markery) sa zapiekli,
+   lebo ich zoznam v súbore aj tak nie je.
+   ===================================================================== */
+
+(function () {
+  const DATA = JSON.parse(document.getElementById('airban-data').textContent);
+  const ICONS = DATA.icons || {};
+
+  function h(tag, attrs, ...deti) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'title') el.title = v;
+      else el.setAttribute(k, v);
+    }
+    for (const d of deti.flat()) {
+      if (d === null || d === undefined || d === false) continue;
+      el.append(typeof d === 'string' ? document.createTextNode(d) : d);
+    }
+    return el;
+  }
+
+  function icon(name) {
+    const tvar = ICONS[name];
+    if (!tvar) return null;
+    const s = h('span', { class: 'icon' });
+    s.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + tvar + '</svg>';
+    return s;
+  }
+
+  /* ---------------------------- Termíny ------------------------------ */
+
+  const DEN = 86400000;
+  const DNI = ['Ne', 'Po', 'Ut', 'St', 'Št', 'Pi', 'So'];
+  const dnes = new Date().toISOString().slice(0, 10);
+
+  function plusDni(iso, n) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d) + n * DEN).toISOString().slice(0, 10);
+  }
+
+  function bucket(due) {
+    if (!due) return null;
+    if (due < dnes) return 'overdue';
+    if (due === dnes) return 'today';
+    if (due === plusDni(dnes, 1)) return 'tomorrow';
+    return due <= plusDni(dnes, 7) ? 'week' : 'later';
+  }
+
+  function popisDatumu(due) {
+    const b = bucket(due);
+    if (b === 'today') return 'Dnes';
+    if (b === 'tomorrow') return 'Zajtra';
+    const [y, m, d] = due.split('-').map(Number);
+    if (b === 'week') return DNI[new Date(y, m - 1, d).getDay()];
+    return d + '. ' + m + '.' + (y === Number(dnes.slice(0, 4)) ? '' : ' ' + y);
+  }
+
+  function popisRozsahu(start, due) {
+    const [y1, m1, d1] = start.split('-').map(Number);
+    const [y2, m2, d2] = due.split('-').map(Number);
+    const samyRok = y2 === Number(dnes.slice(0, 4));
+    const koniec = d2 + '. ' + m2 + '.' + (samyRok ? '' : ' ' + y2);
+    const zaciatok = (m1 === m2 && y1 === y2) ? d1 + '.' : d1 + '. ' + m1 + '.';
+    return zaciatok + ' – ' + koniec;
+  }
+
+  /* ---------------------------- Štítky ------------------------------- */
+
+  function dueChip(start, due, done) {
+    const koniec = due || start;
+    if (!koniec) return null;
+    const rozsah = !!(start && due && start !== due);
+    const el = h('span', {
+      class: 'due-chip' + (done ? ' done' : ' b-' + bucket(koniec)),
+      title: rozsah ? 'Od ' + start + ' do ' + due : (due ? 'Termín: ' + due : 'Začiatok: ' + start),
+    }, icon('calendar'),
+       h('span', {}, rozsah ? popisRozsahu(start, due) : popisDatumu(koniec)));
+    return el;
+  }
+
+  function prioChip(p) {
+    if (!p) return null;
+    const pasmo = p <= 3 ? 'high' : p <= 6 ? 'mid' : 'low';
+    return h('span', { class: 'prio-chip band-' + pasmo + ' compact', title: 'Priorita ' + p },
+      h('span', {}, 'P' + p));
+  }
+
+  function statusChip(s) {
+    if (!s) return null;
+    const el = h('span', { class: 'status-chip compact', title: 'Stav: ' + s.label },
+      h('span', { class: 'status-dot' }), h('span', {}, s.label));
+    el.style.setProperty('--s-color', s.color);
+    return el;
+  }
+
+  function markerChips(zoznam) {
+    if (!zoznam || !zoznam.length) return null;
+    const wrap = h('span', { class: 'marker-chips' });
+    for (const m of zoznam) {
+      const chip = h('span', { class: 'marker-chip', title: m.label }, icon(m.icon));
+      chip.style.setProperty('--m-color', m.color);
+      wrap.append(chip);
+    }
+    return wrap;
+  }
+
+  /* ---------------------------- Položky ------------------------------ */
+
+  function renderItem(it) {
+    const row = h('div', { class: 'item-mini' + (it.done ? ' done' : '') });
+    if (it.url) row.append(h('a', { class: 'item-mini-text link', href: it.url, target: '_blank', rel: 'noopener' }, it.text));
+    else row.append(h('span', { class: 'item-mini-text' }, it.text));
+    const st = statusChip(it.status);
+    if (st) row.append(st);
+    const dc = dueChip(it.start, it.due, it.done);
+    if (dc) row.append(dc);
+    return row;
+  }
+
+  function renderCard(card, checks) {
+    const el = h('div', {
+      class: 'card' + (card.done ? ' done' : ''),
+      'data-tint': card.tint || 'none',
+    });
+    if (checks) {
+      const cb = h('input', { type: 'checkbox', class: 'card-check', disabled: 'disabled' });
+      cb.checked = !!card.done;
+      el.append(cb);
+    }
+    const body = h('div', { class: 'card-body' }, h('div', { class: 'card-text' }, card.text));
+
+    const meta = h('div', { class: 'card-meta' });
+    for (const ch of [statusChip(card.status), dueChip(card.start, card.due, card.done),
+                      prioChip(card.priority), markerChips(card.markers)]) {
+      if (ch) meta.append(ch);
+    }
+    if (meta.childElementCount) body.append(meta);
+
+    if (card.items && card.items.length) {
+      const zoznam = h('div', { class: 'card-items' });
+      for (const it of card.items) zoznam.append(renderItem(it));
+      body.append(zoznam);
+    }
+    el.append(body);
+    return el;
+  }
+
+  /* ---------------------------- Karty a sekcie ----------------------- */
+
+  function renderSection(cast, checks) {
+    const wrap = h('section', { class: 'sec' + (cast.isDone ? ' sec-done' : '') });
+    const chev = h('span', { class: 'chev' + (cast.collapsed ? ' collapsed' : '') }, icon('chevron'));
+    const hlava = h('button', { class: 'sec-head', title: 'Zbaliť / rozbaliť sekciu' },
+      chev,
+      cast.status ? (() => {
+        const d = h('span', { class: 'sec-dot' });
+        d.style.background = cast.status.color;
+        return d;
+      })() : null,
+      h('span', { class: 'sec-title' }, cast.title),
+      h('span', { class: 'sec-count' }, String(cast.cards.length)));
+    const zoznam = h('div', { class: 'cards sec-list' + (cast.collapsed ? ' collapsed' : '') });
+    for (const c of cast.cards) zoznam.append(renderCard(c, checks));
+    hlava.addEventListener('click', () => {
+      const zbalene = zoznam.classList.toggle('collapsed');
+      chev.classList.toggle('collapsed', zbalene);
+    });
+    wrap.append(h('div', { class: 'sec-bar' }, hlava), zoznam);
+    return wrap;
+  }
+
+  function renderNote(note) {
+    const el = h('div', { class: 'note' + (note.span > 1 ? ' wide' : '') });
+    el.dataset.tint = note.tint || 'none';
+    if (note.title) el.append(h('div', { class: 'note-title' }, note.title));
+    const telo = h('div', { class: 'note-body' });
+    for (const r of note.lines || []) {
+      telo.append(h('div', { class: 'note-line' + (r.done ? ' done' : '') },
+        note.tasks ? (() => {
+          const cb = h('input', { type: 'checkbox', class: 'note-check', disabled: 'disabled' });
+          cb.checked = !!r.done;
+          return cb;
+        })() : null,
+        h('span', { class: 'note-line-text' }, r.text)));
+    }
+    el.append(telo);
+    return el;
+  }
+
+  function renderColumn(col) {
+    const el = h('article', { class: 'column' + (col.kind === 'notes' ? ' is-notes' : '') });
+    el.style.setProperty('--col-color', col.color || '#888');
+    if (col.span > 1) el.style.setProperty('--col-span', String(col.span));
+
+    el.append(h('header', { class: 'col-header' },
+      h('span', { class: 'icon-btn col-fold open' }, icon('chevronsRight')),
+      h('h2', { class: 'col-title' }, col.title),
+      h('span', { class: 'flex-spacer' }),
+      h('span', { class: 'col-count' }, String(col.count))));
+
+    const mk = markerChips(col.markers);
+    if (mk) el.append(h('div', { class: 'col-markers' }, mk));
+
+    if (col.kind === 'notes') {
+      const box = h('div', { class: 'notes' });
+      for (const n of col.notes || []) box.append(renderNote(n));
+      el.append(box);
+      return el;
+    }
+    for (const cast of col.parts || []) {
+      if (cast.title === null) {
+        const zoznam = h('div', { class: 'cards' });
+        for (const c of cast.cards) zoznam.append(renderCard(c, col.checks));
+        el.append(zoznam);
+      } else {
+        el.append(renderSection(cast, col.checks));
+      }
+    }
+    return el;
+  }
+
+  function renderBoard(board) {
+    const box = h('div', {});
+    for (const row of board.rows) {
+      const r = h('section', { class: 'row' });
+      const cont = h('div', { class: 'row-cols' });
+      for (const col of row) {
+        cont.append(col ? renderColumn(col) : h('div', { class: 'column col-slot' }));
+      }
+      r.append(cont);
+      box.append(r);
+    }
+    return box;
+  }
+
+  /* ---------------------------- Zostavenie --------------------------- */
+
+  const boardEl = document.getElementById('board');
+  const nazovEl = document.getElementById('share-title');
+
+  function ukaz(i) {
+    const b = DATA.boards[i];
+    if (!b) return;
+    nazovEl.textContent = b.title;
+    boardEl.replaceChildren(renderBoard(b));
+    for (const t of document.querySelectorAll('#share-boards .icon-tab')) {
+      t.classList.toggle('on', Number(t.dataset.i) === i);
+    }
+  }
+
+  if (DATA.boards.length > 1) {
+    const prep = document.getElementById('share-boards');
+    DATA.boards.forEach((b, i) => {
+      const t = h('button', { class: 'icon-tab text', title: b.title }, b.title);
+      t.dataset.i = String(i);
+      t.addEventListener('click', () => ukaz(i));
+      prep.append(t);
+    });
+    prep.hidden = false;
+  }
+  ukaz(0);
+})();
+</script>
+</body>
+</html>
